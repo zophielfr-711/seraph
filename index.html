@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Seraph</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b0d10;color:#e8eaed;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+#root{min-height:100dvh}
+.page{max-width:560px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 20px 40px}
+h1{font-size:28px;margin:8px 0 2px}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:#8a94a0;margin:28px 0 10px}
+.sub{color:#8a94a0;margin:0 0 18px}
+.card-box{background:#151a20;border:1px solid #232a33;border-radius:14px;padding:14px 16px;margin:12px 0}
+.warn{border-color:#7a5a1a;background:#241d0e;color:#f0d28a}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 14px;border-radius:999px;background:#1b222a;border:1px solid #2a323c;color:#aeb7c2}
+.chip.on{background:#0f3d3a;border-color:#1fb5a8;color:#9ff3ea}
+.btn{padding:13px 20px;border-radius:12px;background:#1fb5a8;color:#04201d;font-weight:700}
+.btn.big{display:block;width:100%;font-size:18px;padding:16px;margin-top:18px}
+.btn.ghost{background:#1b222a;color:#e8eaed;font-weight:500}
+.btn[disabled]{opacity:.45}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row.sp{justify-content:space-between}
+label.f{display:block;margin:12px 0 4px;color:#aeb7c2;font-size:14px}
+input[type=text],input[type=password],input[type=number],textarea{width:100%;padding:10px 12px;border-radius:10px;background:#0f1318;border:1px solid #2a323c}
+textarea{min-height:80px}
+a{color:#7fe3d8}
+.small{font-size:13px;color:#8a94a0}
+.err{color:#ff8a80}
+/* feed */
+.feed{height:100dvh;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.feed::-webkit-scrollbar{display:none}
+.card{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:grid;place-items:center;background:#000}
+.stage{position:relative;height:100dvh;width:min(100vw,calc(100dvh*9/16));background:#000;overflow:hidden}
+.slot,.slot iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tap{position:absolute;inset:0;z-index:2;touch-action:pan-y}
+.tap.edge{width:24%}.tap.edge.l{right:auto}.tap.edge.r{left:auto}
+.feed.detox .stage{filter:grayscale(1)}
+.info{position:absolute;left:0;right:70px;bottom:0;z-index:3;padding:60px 16px max(22px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.75));pointer-events:none}
+.info b{display:block;font-size:15px}
+.info span{font-size:13px;color:#c5ccd4}
+.side{position:absolute;right:10px;bottom:max(90px,calc(env(safe-area-inset-bottom) + 80px));z-index:4;display:flex;flex-direction:column;gap:16px}
+.side button{width:50px;height:50px;border-radius:50%;background:rgba(20,24,30,.75);font-size:22px}
+.side button.done{background:#1fb5a8}
+.top{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:max(10px,env(safe-area-inset-top)) 12px 10px;pointer-events:none}
+.top>*{pointer-events:auto;background:rgba(20,24,30,.75);border-radius:999px;padding:7px 14px;font-size:14px}
+.lock{padding:30px 24px;text-align:center;max-width:420px}
+.lock .big{font-size:56px;font-variant-numeric:tabular-nums;font-weight:700;margin:10px 0}
+.lock .idea{margin:18px 0;padding:14px;border-radius:12px;background:#151a20;color:#cfd6de}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#e8eaed;color:#0b0d10;padding:10px 18px;border-radius:999px;z-index:50;font-size:14px}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #232a33}
+.x{background:#1b222a;border-radius:8px;padding:4px 10px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+'use strict';
+// ---------- utils ----------
+const root = document.getElementById('root');
+const FAST = new URLSearchParams(location.search).has('fast'); // test: heures -> secondes
+const UNIT = FAST ? 1000 : 3600000;
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k in e && k !== 'list') e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+function toast(msg) {
+  const t = h('div', { class: 'toast' }, msg);
+  document.body.append(t);
+  setTimeout(() => t.remove(), 2200);
+}
+const pad = n => String(n).padStart(2, '0');
+function fmtCountdown(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const hh = Math.floor(s / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60;
+  return (hh ? hh + ':' : '') + pad(mm) + ':' + pad(ss);
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// ---------- state ----------
+const DEF = {
+  key: '', adult: false, detox: false, sources: { youtube: true, dailymotion: true }, minViews: 5000, batchSize: 20, maxSec: 90,
+  schedule: [1, 2, 3, 4, 6],            // pause (en h) après la série 1, 2, 3...
+  block: ['storytime', 'story time', 'réaction', 'reaction', 'choquant', 'tu vas pas croire', "vous n'allez pas croire", 'histoire vraie', 'ia générée', 'ai generated', '😱', '🤯'],
+  themes: [
+    { name: 'Science', q: 'science expliquée', on: true },
+    { name: 'Espace', q: 'astronomie espace', on: true },
+    { name: 'Musique', q: 'musique live', on: true },
+    { name: 'Danse', q: 'danse chorégraphie', on: true },
+    { name: 'Histoire', q: 'histoire anecdote', on: true },
+    { name: 'Nature', q: 'animaux nature', on: false },
+    { name: 'Bricolage', q: 'bricolage DIY astuce', on: false },
+    { name: 'Cuisine', q: 'cuisine recette', on: false },
+    { name: 'Culture G', q: 'culture générale', on: false }
+  ],
+  channelsBlocked: [], saved: [], seen: [],
+  pool: { ts: 0, videos: [] },
+  use: { day: '', shown: 0, batch: 0, lockUntil: 0 }
+};
+let S = load();
+function load() {
+  try { return Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem('seraph') || '{}')); }
+  catch { return structuredClone(DEF); }
+}
+function save() { try { localStorage.setItem('seraph', JSON.stringify(S)); } catch {} }
+function roll() { // le "jour" change à 5h du matin
+  const d = new Date(Date.now() - 5 * 3600e3).toLocaleDateString('sv');
+  if (S.use.day !== d) { S.use = { day: d, shown: 0, batch: 0, lockUntil: 0 }; save(); }
+}
+function lockedUntil() {
+  roll();
+  const u = S.use;
+  if (u.lockUntil && Date.now() >= u.lockUntil) { u.lockUntil = 0; u.batch++; u.shown = 0; save(); }
+  return u.lockUntil > Date.now() ? u.lockUntil : 0;
+}
+const BS = () => S.detox ? Math.min(10, S.batchSize) : S.batchSize;
+const SCHED = () => S.detox ? [2, 4, 8] : S.schedule;
+const DETOX_MAX_SERIES = 3;
+function pauseHours() { const s = SCHED(); return s[Math.min(S.use.batch, s.length - 1)]; }
+function nextMorning() { const d = new Date(); d.setHours(5, 0, 0, 0); if (d <= Date.now()) d.setDate(d.getDate() + 1); return d.getTime(); }
+function lastSeriesToday() { return S.detox && S.use.batch + 1 >= DETOX_MAX_SERIES; }
+function startLock() {
+  if (lockedUntil()) return;
+  S.use.lockUntil = lastSeriesToday() ? nextMorning() : Date.now() + pauseHours() * UNIT;
+  save();
+}
+
+// ---------- YouTube API ----------
+async function api(path, params) {
+  const u = new URL('https://www.googleapis.com/youtube/v3/' + path);
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+  u.searchParams.set('key', S.key);
+  let r, j;
+  try { r = await fetch(u); j = await r.json(); } catch (e) { throw new Error('Réseau indisponible'); }
+  if (!r.ok) throw new Error(j.error?.message || ('Erreur ' + r.status));
+  return j;
+}
+const isoSec = s => { const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(s || ''); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 9999; };
+const FRW = /\b(le|la|les|des|une?|est|que|qui|pour|sur|dans|pas|avec|du|ce|cette|et|ou|je|tu|il|nous|vous|ça|comment|pourquoi|plus|très)\b/gi;
+function isFrench(sn) {
+  const l = (sn.defaultAudioLanguage || sn.defaultLanguage || '').toLowerCase();
+  if (l) return l.startsWith('fr');
+  const t = sn.title + ' ' + (sn.description || '').slice(0, 300);
+  return (t.match(FRW) || []).length >= 2;
+}
+function clickbait(title, channel) {
+  const t = (title + ' ' + channel).toLowerCase();
+  if (S.block.some(w => w.trim() && t.includes(w.trim().toLowerCase()))) return true;
+  const letters = title.replace(/[^a-zA-ZÀ-ÿ]/g, '');
+  if (letters.length > 10 && letters.replace(/[^A-ZÀ-Þ]/g, '').length / letters.length > 0.6) return true;
+  return (title.match(/!/g) || []).length >= 3;
+}
+async function buildYouTube(progress) {
+  const themes = S.themes.filter(t => t.on);
+  const found = new Map(); // id -> theme
+  for (const [i, t] of themes.entries()) {
+    progress?.(`Recherche « ${t.name} » (${i + 1}/${themes.length})…`);
+    const r = await api('search', {
+      part: 'snippet', type: 'video', videoDuration: 'short', maxResults: 40, q: t.q + ' #shorts',
+      relevanceLanguage: 'fr', regionCode: 'FR', safeSearch: S.adult ? 'none' : 'moderate', videoEmbeddable: 'true'
+    });
+    for (const it of r.items || []) if (!found.has(it.id.videoId)) found.set(it.id.videoId, t.name);
+  }
+  const ids = [...found.keys()], vids = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    progress?.('Tri des vidéos…');
+    const r = await api('videos', { part: 'snippet,contentDetails,statistics,status', id: ids.slice(i, i + 50).join(',') });
+    for (const v of r.items || []) {
+      const sn = v.snippet;
+      if (isoSec(v.contentDetails.duration) > S.maxSec) continue;
+      if (!v.status.embeddable || v.status.privacyStatus !== 'public') continue;
+      if ((+v.statistics.viewCount || 0) < S.minViews) continue;
+      if (!isFrench(sn)) continue;
+      if (clickbait(sn.title, sn.channelTitle)) continue;
+      vids.push({ src: 'yt', id: v.id, title: sn.title, channel: sn.channelTitle, channelId: sn.channelId, theme: found.get(v.id) });
+    }
+  }
+  return vids;
+}
+async function buildDailymotion(progress) {
+  const out = [], seen = new Set();
+  for (const t of S.themes.filter(t => t.on)) {
+    progress?.(`Dailymotion « ${t.name} »…`);
+    const u = new URL('https://api.dailymotion.com/videos');
+    const p = { search: t.q, languages: 'fr', shorter_than: 2, limit: 30, sort: 'visited', family_filter: S.adult ? 0 : 1, fields: 'id,title,duration,views_total,owner.id,owner.screenname,language' };
+    for (const [k, v] of Object.entries(p)) u.searchParams.set(k, v);
+    const r = await fetch(u);
+    if (!r.ok) throw new Error('Dailymotion ' + r.status);
+    for (const v of (await r.json()).list || []) {
+      if (seen.has(v.id)) continue;
+      seen.add(v.id);
+      const ch = v['owner.screenname'] || '';
+      if (v.duration > S.maxSec || (v.views_total || 0) < Math.floor(S.minViews / 5)) continue;
+      if (v.language && v.language !== 'fr') continue;
+      if (clickbait(v.title, ch)) continue;
+      out.push({ src: 'dm', id: v.id, title: v.title, channel: ch, channelId: 'dm:' + v['owner.id'], theme: t.name });
+    }
+  }
+  return out;
+}
+async function buildPool(progress) {
+  if (!S.themes.some(t => t.on)) throw new Error('Choisis au moins un thème.');
+  const jobs = [];
+  if (S.sources.youtube && S.key) jobs.push(['yt', buildYouTube]);
+  if (S.sources.dailymotion) jobs.push(['dm', buildDailymotion]);
+  if (!jobs.length) throw new Error('Active une source (YouTube demande une clé API).');
+  const by = {}, errs = [];
+  for (const [k, fn] of jobs) { try { by[k] = shuffle(await fn(progress)); } catch (e) { errs.push(e.message); by[k] = []; } }
+  const out = [], pattern = ['yt', 'dm'];
+  while (Object.values(by).some(l => l.length)) for (const k of pattern) if (by[k]?.length) out.push(by[k].shift());
+  if (!out.length) throw new Error(errs[0] || 'Aucune vidéo trouvée.');
+  S.pool = { ts: Date.now(), videos: out };
+  save();
+  if (errs.length) toast('Source ignorée : ' + errs[0]);
+  return out.length;
+}
+const vurl = v => v.src === 'dm' ? 'https://www.dailymotion.com/video/' + v.id : 'https://www.youtube.com/shorts/' + v.id;
+function available() {
+  const seen = new Set(S.seen), blocked = new Set(S.channelsBlocked);
+  return S.pool.videos.filter(v => !seen.has(v.id) && !blocked.has(v.channelId));
+}
+
+// ---------- YouTube player ----------
+let ytReady = null, player = null;
+function loadYT() {
+  if (ytReady) return ytReady;
+  ytReady = new Promise(res => {
+    if (window.YT?.Player) return res();
+    window.onYouTubeIframeAPIReady = res;
+    document.head.append(h('script', { src: 'https://www.youtube.com/iframe_api' }));
+  });
+  return ytReady;
+}
+function killPlayer() { try { player?.destroy(); } catch {} player = null; }
+
+// ---------- views ----------
+let timers = [];
+function show(view) {
+  timers.forEach(clearInterval); timers = [];
+  killPlayer();
+  root.replaceChildren(view());
+  scrollTo(0, 0);
+}
+
+function lockView(onDone) {
+  const until = lockedUntil();
+  const ideas = ['Bois un verre d’eau et regarde par la fenêtre.', 'Marche 10 minutes sans écouteurs.', 'Note une idée qui t’a marqué dans les vidéos.', 'Étire-toi 2 minutes.', 'Appelle quelqu’un à qui tu penses.', 'Ne fais rien pendant 5 minutes. Vraiment rien.'];
+  const cd = h('div', { class: 'big' });
+  const btn = h('button', { class: 'btn big', disabled: true }, 'Nouvelle série');
+  const box = h('div', { class: 'lock' },
+    h('div', { style: 'font-size:44px' }, '🌿'),
+    h('h1', {}, 'Pause'),
+    h('p', { class: 'sub' }, `${lastSeriesToday() ? 'Dernière série du jour terminée. Retour demain matin dans :' : `Série ${S.use.batch + 1} terminée (${BS()} vidéos). Prochaine série dans :`}`),
+    cd,
+    h('div', { class: 'idea' }, ideas[Math.random() * ideas.length | 0]),
+    S.saved.length ? h('button', { class: 'btn ghost', onclick: () => show(savedView) }, `💡 Revoir ce que j’ai appris (${S.saved.length})`) : null,
+    btn);
+  const tick = () => {
+    const l = lockedUntil();
+    if (l) cd.textContent = fmtCountdown(l - Date.now());
+    else { cd.textContent = '00:00'; btn.disabled = false; btn.onclick = onDone; }
+  };
+  tick(); timers.push(setInterval(tick, 500));
+  return box;
+}
+
+function homeView() {
+  const wrap = h('div', { class: 'page' });
+  const lock = lockedUntil();
+  wrap.append(h('h1', {}, 'Seraph'), h('p', { class: 'sub' }, 'Des shorts en français, sur les thèmes que tu choisis. Des pauses de plus en plus longues.'));
+  if (location.protocol === 'file:') wrap.append(h('div', { class: 'card-box warn' }, 'Cette page est ouverte comme un fichier : YouTube refusera de lire les vidéos. Lance-la via un petit serveur ou un hébergement (voir LISEZMOI.md).'));
+  if (S.sources.youtube && !S.key) wrap.append(h('div', { class: 'card-box warn' }, 'YouTube est ignoré tant que tu n’as pas collé une clé API dans les réglages (gratuit). Dailymotion marche sans clé.'));
+  if (lock) { wrap.append(h('div', { class: 'card-box' }, lockView(() => show(homeView)))); }
+  const hrs = pauseHours();
+  wrap.append(h('div', { class: 'card-box' },
+    h('div', { class: 'row sp' }, h('b', {}, `Série ${S.use.batch + 1}`), h('span', {}, `${Math.min(S.use.shown, BS())} / ${BS()} vues`)),
+    h('div', { class: 'small' }, `Ensuite : pause de ${hrs} h. Les pauses grandissent : ${SCHED().join(" h → ")} h.`)));
+  const detox = h('input', { type: 'checkbox', checked: S.detox, onchange: e => { S.detox = e.target.checked; save(); show(homeView); } });
+  wrap.append(h('label', { class: 'card-box', style: 'display:block' }, detox, ' 🌿 Mode détox',
+    h('div', { class: 'small' }, '10 vidéos par série, pauses de 2 h, 4 h puis 8 h, 3 séries max par jour, noir et blanc, pas de lecture en boucle.')));
+  wrap.append(h('h2', {}, 'Sources'));
+  const srcs = h('div', { class: 'chips' });
+  [['youtube', 'YouTube'], ['dailymotion', 'Dailymotion']].forEach(([k, n]) =>
+    srcs.append(h('button', { class: 'chip' + (S.sources[k] ? ' on' : ''), onclick: e => { S.sources[k] = !S.sources[k]; save(); e.currentTarget.classList.toggle('on', S.sources[k]); } }, n)));
+  wrap.append(srcs);
+  wrap.append(h('h2', {}, 'Thèmes'));
+  const chips = h('div', { class: 'chips' });
+  S.themes.forEach(t => chips.append(h('button', { class: 'chip' + (t.on ? ' on' : ''), onclick: e => { t.on = !t.on; save(); e.currentTarget.classList.toggle('on', t.on); } }, t.name)));
+  wrap.append(chips);
+  const info = h('div', { class: 'small', style: 'margin-top:14px' });
+  const upd = () => {
+    const n = available().length;
+    info.textContent = S.pool.ts ? `${n} vidéos prêtes · mise à jour ${new Date(S.pool.ts).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : 'Aucune sélection pour l’instant.';
+  };
+  upd();
+  const err = h('div', { class: 'err small' });
+  const refresh = h('button', { class: 'btn ghost', onclick: async () => {
+    refresh.disabled = true; err.textContent = '';
+    try { await buildPool(m => info.textContent = m); upd(); toast('Sélection mise à jour'); }
+    catch (e) { err.textContent = e.message; upd(); }
+    refresh.disabled = false;
+  } }, 'Actualiser la sélection');
+  wrap.append(info, h('div', { class: 'row', style: 'margin-top:8px' }, refresh), err);
+  const go = h('button', { class: 'btn big', disabled: !!lock, onclick: async () => {
+    go.disabled = true; err.textContent = '';
+    try {
+      if (available().length < BS() - S.use.shown || Date.now() - S.pool.ts > 20 * 3600e3) await buildPool(m => info.textContent = m);
+    } catch (e) { err.textContent = e.message; if (!available().length) { go.disabled = false; return; } }
+    show(feedView);
+  } }, lock ? 'Pause en cours…' : S.use.shown ? 'Reprendre' : 'Commencer');
+  wrap.append(go);
+  wrap.append(h('div', { class: 'row sp', style: 'margin-top:22px' },
+    h('button', { class: 'btn ghost', onclick: () => show(settingsView) }, '⚙️ Réglages'),
+    h('button', { class: 'btn ghost', onclick: () => show(savedView) }, `💡 Appris (${S.saved.length})`)));
+  return wrap;
+}
+
+function feedView() {
+  roll();
+  const need = BS() - S.use.shown;
+  if (lockedUntil() || need <= 0) { startLock(); return h('div', { class: 'page' }, lockView(() => show(homeView))); }
+  const list = available().slice(0, need);
+  const feed = h('div', { class: 'feed' + (S.detox ? ' detox' : '') });
+  const counter = h('div', {}, '');
+  const setCounter = () => counter.textContent = `${Math.min(S.use.shown, BS())} / ${BS()}`;
+  setCounter();
+  const cards = [];
+  list.forEach((v, i) => {
+    const slot = h('div', { class: 'slot' });
+    const learned = h('button', { title: 'J’ai appris un truc', onclick: e => {
+      if (!S.saved.some(s => s.id === v.id)) { S.saved.unshift({ id: v.id, title: v.title, channel: v.channel, url: vurl(v) }); save(); }
+      e.currentTarget.classList.add('done'); toast('Gardé dans « Appris »');
+    } }, '💡');
+    const nope = h('button', { title: 'Pas pour moi (bloque la chaîne)', onclick: () => {
+      S.channelsBlocked.push(v.channelId); save(); toast('Chaîne bloquée');
+      cards[i].nextElementSibling?.scrollIntoView({ behavior: 'smooth' });
+    } }, '✕');
+    const tapYT = () => { try { player?.getPlayerState() === 1 ? player.pauseVideo() : player?.playVideo(); } catch {} };
+    const layers = v.src === 'dm' ? [h('div', { class: 'tap edge l' }), h('div', { class: 'tap edge r' })] : [h('div', { class: 'tap', onclick: tapYT })];
+    const body = slot;
+    cards.push(h('section', { class: 'card', 'data-i': i },
+      h('div', { class: 'stage' }, body, ...layers, h('div', { class: 'info' }, h('b', {}, v.title), h('span', {}, `${v.channel} · ${v.theme}`)), h('div', { class: 'side' }, learned, nope))));
+  });
+  const end = h('section', { class: 'card', 'data-i': list.length, 'data-end': '1' });
+  cards.push(end);
+  feed.append(...cards);
+  const top = h('div', { class: 'top' }, h('button', { onclick: () => show(homeView), style: 'color:inherit' }, '←'), counter);
+  const counted = new Set();
+  let cur = -1;
+  const io = new IntersectionObserver(es => {
+    for (const e of es) if (e.isIntersecting) activate(+e.target.dataset.i);
+  }, { root: feed, threshold: 0.6 });
+  async function activate(i) {
+    if (i === cur) return;
+    cur = i; killPlayer();
+    cards.forEach(c => c.querySelector('.slot')?.replaceChildren());
+    if (i >= list.length) { // fin de série
+      const tooFew = lockedUntil() === 0 && S.use.shown < BS();
+      if (tooFew) { end.replaceChildren(h('div', { class: 'lock' }, h('div', { style: 'font-size:44px' }, '📭'), h('h1', {}, 'Plus de vidéos'), h('p', { class: 'sub' }, 'Ta sélection est épuisée. Actualise-la depuis l’accueil ou ajoute des thèmes.'), h('button', { class: 'btn big', onclick: () => show(homeView) }, 'Accueil'))); }
+      else { startLock(); end.replaceChildren(lockView(() => show(homeView))); }
+      return;
+    }
+    const v = list[i];
+    if (!counted.has(v.id)) {
+      counted.add(v.id); S.use.shown++; S.seen.push(v.id); S.seen = S.seen.slice(-800); save(); setCounter();
+    }
+    if (v.src === 'dm') {
+      cards[i].querySelector('.slot').replaceChildren(h('iframe', { src: `https://www.dailymotion.com/embed/video/${v.id}?autoplay=1&queue-enable=false&sharing-enable=false&ui-logo=0`, allow: 'autoplay; fullscreen; picture-in-picture', allowfullscreen: 'true' }));
+      return;
+    }
+    await loadYT();
+    if (cur !== i) return;
+    const mount = h('div');
+    cards[i].querySelector('.slot').replaceChildren(mount);
+    player = new YT.Player(mount, {
+      videoId: v.id, width: '100%', height: '100%',
+      playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, fs: 0, disablekb: 1, origin: location.origin },
+      events: {
+        onReady: e => e.target.playVideo(),
+        onStateChange: e => { if (e.data === 0 && !S.detox) { e.target.seekTo(0); e.target.playVideo(); } }
+      }
+    });
+  }
+  cards.forEach(c => io.observe(c));
+  const wrap = h('div', {}, top, feed);
+  return wrap;
+}
+
+function savedView() {
+  const wrap = h('div', { class: 'page' }, h('div', { class: 'row sp' }, h('h1', {}, '💡 Appris'), h('button', { class: 'btn ghost', onclick: () => show(homeView) }, 'Retour')));
+  if (!S.saved.length) wrap.append(h('p', { class: 'sub' }, 'Rien pour l’instant. Appuie sur 💡 quand une vidéo t’apprend vraiment quelque chose.'));
+  S.saved.forEach((s, i) => wrap.append(h('div', { class: 'item' },
+    h('div', {}, h('a', { href: s.url || ('https://www.youtube.com/shorts/' + s.id), target: '_blank', rel: 'noopener' }, s.title), h('div', { class: 'small' }, s.channel)),
+    h('button', { class: 'x', onclick: () => { S.saved.splice(i, 1); save(); show(savedView); } }, '✕'))));
+  return wrap;
+}
+
+function settingsView() {
+  const key = h('input', { type: 'password', value: S.key, placeholder: 'AIza…', autocomplete: 'off' });
+  const adult = h('input', { type: 'checkbox', checked: S.adult });
+  const minViews = h('input', { type: 'number', value: S.minViews, min: 0 });
+  const batch = h('input', { type: 'number', value: S.batchSize, min: 1, max: 100 });
+  const sched = h('input', { type: 'text', value: S.schedule.join(', ') });
+  const block = h('textarea', {}, S.block.join(', '));
+  const rows = h('div', {});
+  const draft = S.themes.map(t => ({ ...t }));
+  const drawThemes = () => {
+    rows.replaceChildren(...draft.map((t, i) => h('div', { class: 'item' },
+      h('input', { type: 'checkbox', checked: t.on, onchange: e => t.on = e.target.checked }),
+      h('input', { type: 'text', value: t.name, style: 'max-width:110px', oninput: e => t.name = e.target.value }),
+      h('input', { type: 'text', value: t.q, oninput: e => t.q = e.target.value }),
+      h('button', { class: 'x', onclick: () => { draft.splice(i, 1); drawThemes(); } }, '✕'))));
+  };
+  drawThemes();
+  const blocked = h('div', { class: 'small' }, S.channelsBlocked.length ? `${S.channelsBlocked.length} chaîne(s) bloquée(s). ` : 'Aucune chaîne bloquée. ',
+    S.channelsBlocked.length ? h('a', { href: '#', onclick: e => { e.preventDefault(); S.channelsBlocked = []; save(); show(settingsView); } }, 'Tout débloquer') : null);
+  const wrap = h('div', { class: 'page' },
+    h('div', { class: 'row sp' }, h('h1', {}, 'Réglages'), h('button', { class: 'btn ghost', onclick: () => show(homeView) }, 'Annuler')),
+    h('label', { class: 'f' }, 'Clé API YouTube (YouTube Data API v3)'), key,
+    h('div', { class: 'small' }, 'Reste dans ton navigateur uniquement. Crée-la sur console.cloud.google.com, restreins-la à l’API YouTube Data v3.'),
+    h('label', { class: 'f' }, h('span', {}, adult, ' Contenu adulte (désactive le filtre SafeSearch)')),
+    h('h2', {}, 'Limites'),
+    h('label', { class: 'f' }, 'Vidéos par série'), batch,
+    h('label', { class: 'f' }, 'Pauses en heures après la série 1, 2, 3… (la dernière valeur se répète)'), sched,
+    h('div', { class: 'small' }, 'Ex. « 1, 2, 3, 4, 6 » : 20 vidéos, 1 h de pause, 20 vidéos, 2 h de pause, etc. Remise à zéro chaque jour à 5 h.'),
+    h('h2', {}, 'Filtres'),
+    h('label', { class: 'f' }, 'Vues minimum'), minViews,
+    h('label', { class: 'f' }, 'Mots à exclure (séparés par des virgules)'), block,
+    h('div', { style: 'margin-top:8px' }, blocked),
+    h('h2', {}, 'Thèmes (nom + recherche YouTube)'), rows,
+    h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => { draft.push({ name: 'Nouveau', q: '', on: true }); drawThemes(); } }, '+ Ajouter un thème'),
+    h('button', { class: 'btn big', onclick: () => {
+      S.key = key.value.trim(); S.adult = adult.checked; S.minViews = +minViews.value || 0;
+      S.batchSize = Math.max(1, Math.min(100, +batch.value || 20));
+      const sc = sched.value.split(',').map(x => parseFloat(x)).filter(x => x > 0);
+      S.schedule = sc.length ? sc : [1, 2, 3, 4, 6];
+      S.block = block.value.split(',').map(x => x.trim()).filter(Boolean);
+      S.themes = draft.filter(t => t.name.trim() && t.q.trim());
+      save(); toast('Réglages enregistrés'); show(homeView);
+    } }, 'Enregistrer'));
+  return wrap;
+}
+
+show(homeView);
+</script>
+</body>
+</html>

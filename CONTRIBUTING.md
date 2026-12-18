@@ -1,0 +1,21 @@
+# Contribuer à Seraph
+
+Merci de vouloir aider. Quelques règles pour garder le projet simple.
+
+- **Un seul fichier** : tout est dans `index.html`. Pas de framework, pas de build, pas de dépendance.
+- **Vie privée d'abord** : rien n'est envoyé à un serveur à nous. Les clés API et les réglages restent dans le navigateur de la personne.
+- **Anti-scroll** : toute nouveauté doit aider à scroller moins, pas plus. Pas de défilement infini, pas de notifications, pas de compteurs de likes.
+- **Contenu** : le projet vise des contenus en français, tous publics. Pas de contenu sexuellement explicite.
+
+## Idées bienvenues
+
+- De nouvelles sources de vidéos courtes avec une API publique et un lecteur intégrable.
+- De meilleurs filtres anti-clickbait et de meilleurs thèmes par défaut.
+- Des améliorations d'accessibilité et de l'interface sur téléphone.
+- Une liste partagée de chaînes de qualité par thème.
+
+## Proposer un changement
+
+1. Ouvre une *issue* pour en parler, sauf pour une petite correction.
+2. Fais un *fork*, modifie `index.html`, teste avec `python3 -m http.server` puis ouvre `http://localhost:8000/?fast`.
+3. Ouvre une *pull request* qui explique ce qui change et pourquoi.
