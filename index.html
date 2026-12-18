@@ -176,7 +176,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.7'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.8'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -234,7 +234,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.ra
 
 // ---------- state ----------
 const DEF = {
-  key: '', adult: false, detox: false, onboarded: false, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
+  key: '', adult: false, detox: false, onboarded: false, consent: null, personalize: false, learn: { themes: {}, channels: {}, recent: [] }, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
   schedule: [1, 2, 3, 4, 6],            // pause (en h) après la série 1, 2, 3...
   block: ['storytime', 'story time', 'réaction', 'reaction', 'choquant', 'tu vas pas croire', "vous n'allez pas croire", 'histoire vraie', 'ia générée', 'ai generated', '😱', '🤯'],
   themes: [
@@ -332,7 +332,7 @@ async function buildYouTube(progress) {
       if ((+v.statistics.viewCount || 0) < S.minViews) continue;
       if (!isFrench(sn)) continue;
       if (clickbait(sn.title, sn.channelTitle)) continue;
-      vids.push({ src: 'yt', id: v.id, title: sn.title, channel: sn.channelTitle, channelId: sn.channelId, theme: found.get(v.id) });
+      vids.push({ src: 'yt', dur: isoSec(v.contentDetails.duration), id: v.id, title: sn.title, channel: sn.channelTitle, channelId: sn.channelId, theme: found.get(v.id) });
     }
   }
   return vids;
@@ -352,7 +352,7 @@ async function buildPeerTube(progress) {
       const ch = v.channel?.displayName || v.account?.displayName || '';
       if (!v.embedUrl || v.duration < 8 || v.duration > S.maxSec) continue;
       if (clickbait(v.name, ch)) continue;
-      out.push({ src: 'pt', id: v.uuid, embed: v.embedUrl, url: v.url, title: v.name, channel: ch, channelId: 'pt:' + (v.channel?.host || '') + (v.channel?.name || ''), theme: t.name });
+      out.push({ src: 'pt', dur: v.duration, id: v.uuid, embed: v.embedUrl, url: v.url, title: v.name, channel: ch, channelId: 'pt:' + (v.channel?.host || '') + (v.channel?.name || ''), theme: t.name });
     }
   }
   return out;
@@ -415,10 +415,69 @@ async function checkUpdate() {
 }
 const updateReady = () => !!latestVersion && newer(latestVersion, VERSION);
 
+// ---------- apprentissage (sur le téléphone, avec ton accord) ----------
+const LIGHT = /musique|danse|nature|animaux|chat|humo|drôle|cuisine|bricol|jeu|sport/i;
+let dwellState = null;
+const clampScore = n => Math.max(-8, Math.min(8, n));
+function learnBoost(v, d) {
+  if (!S.personalize) return;
+  S.learn.themes[v.theme] = clampScore((S.learn.themes[v.theme] || 0) + d);
+  S.learn.channels[v.channelId] = clampScore((S.learn.channels[v.channelId] || 0) + d / 2);
+  save();
+}
+function endDwell() {
+  if (!dwellState) return;
+  const { v, t0 } = dwellState;
+  dwellState = null;
+  if (!S.personalize) return;
+  const secs = (Date.now() - t0) / 1000;
+  const ratio = Math.min(1, secs / Math.max(8, Math.min(v.dur || 30, 45)));
+  learnBoost(v, ratio >= .8 ? 1 : ratio >= .4 ? .3 : ratio < .1 ? -1 : -.4);
+  S.learn.recent.push(+ratio.toFixed(2));
+  S.learn.recent = S.learn.recent.slice(-12);
+  save();
+}
+function tone() { // -1 : tu passes vite sur tout, 0 : neutre, 1 : tu restes
+  const r = S.learn.recent;
+  if (r.length < 4) return 0;
+  const a = r.reduce((x, y) => x + y, 0) / r.length;
+  return a < .35 ? -1 : a > .7 ? 1 : 0;
+}
+function rank(list) {
+  if (!S.personalize) return list;
+  const t = tone(), sc = new Map();
+  for (const v of list) sc.set(v.id, (S.learn.themes[v.theme] || 0) + 1.5 * (S.learn.channels[v.channelId] || 0) + (t < 0 && LIGHT.test(v.theme) ? 1.5 : 0) + (t > 0 && !LIGHT.test(v.theme) ? .5 : 0) + Math.random() * 1.2);
+  const out = [...list].sort((a, b) => sc.get(b.id) - sc.get(a.id));
+  for (let i = 4; i < out.length; i += 5) { const j = i + Math.floor(Math.random() * Math.min(10, out.length - i)); [out[i], out[j]] = [out[j], out[i]]; } // nouveautés
+  return out;
+}
+
+// ---------- licence et vie privée ----------
+const CONSENT_V = 1; // à augmenter quand les règles changent : l'écran est alors redemandé
+const needConsent = () => !S.consent || S.consent.v < CONSENT_V;
+function consentView(next, again) {
+  const sec = (t, ...p) => h('div', { class: 'card-box' }, h('b', {}, t), ...p.map(x => h('p', { class: 'small', style: 'margin:6px 0 0' }, x)));
+  const accept = personalize => { S.consent = { v: CONSENT_V, ts: Date.now() }; S.personalize = personalize; save(); next(); };
+  return h('div', { class: 'page onb' },
+    h('div', { class: 'center', style: 'margin:10px 0' }, h('div', { class: 'mark2 big' }, logoSvg(52, 'open'))),
+    h('h1', { class: 'center' }, again ? 'Licence et vie privée' : 'Avant de commencer'),
+    h('p', { class: 'sub center' }, 'Quelques règles simples, en clair.'),
+    sec('Licence', 'Seraph est un logiciel libre sous licence MIT : tu peux l’utiliser, le copier et le modifier. Le code est public sur github.com/zophielfr-711/seraph.'),
+    sec('Tes données', 'Ton profil, ta photo, tes réglages et ce que tu regardes restent sur ton téléphone. Seraph n’a pas de serveur et ne reçoit rien.'),
+    sec('Services externes', 'Pour afficher des vidéos, l’appli contacte PeerTube et, si tu l’actives, YouTube. Ces services voient ton adresse IP et ont leurs propres règles.'),
+    sec('Fil adapté (facultatif)', 'Seraph peut observer comment tu regardes : vidéos passées vite, gardées, durée. Il adapte alors ton fil à ce que tu aimes, y compris vers des contenus plus légers si tu passes vite sur tout. Tout reste sur ton téléphone. Tu peux le couper et tout effacer dans Profil, Réglages.',
+      'Ça ne remplace pas une aide. Si ça ne va pas, parle à quelqu’un : en France, le 3114 répond 24 h sur 24.'),
+    h('button', { class: 'btn big', onclick: () => accept(true) }, 'J’accepte, avec fil adapté'),
+    h('button', { class: 'btn big ghost', style: 'margin-top:10px', onclick: () => accept(false) }, 'J’accepte, sans fil adapté'),
+    h('p', { class: 'small center', style: 'margin-top:14px' }, 'Cet écran revient si ces règles changent.'));
+}
+function start() { show(needConsent() ? () => consentView(start) : (S.onboarded ? feedTab : onboardView)); }
+
 // ---------- views ----------
 let timers = [];
 let TAB = 'feed';
 function show(view) {
+  endDwell();
   timers.forEach(clearInterval); timers = [];
   killPlayer();
   root.replaceChildren(view());
@@ -595,7 +654,7 @@ function loadingView() {
 }
 function feedView() {
   const need = BS() - S.use.shown;
-  const list = available().slice(0, need);
+  const list = rank(available()).slice(0, need);
   const feed = h('div', { class: 'feed' + (S.detox ? ' detox' : '') });
   const counter = h('span', { class: 'pill' }, '');
   const setCounter = () => counter.textContent = `${Math.min(S.use.shown, BS())} / ${BS()}`;
@@ -604,11 +663,11 @@ function feedView() {
   list.forEach((v, i) => {
     const slot = h('div', { class: 'slot' });
     const learned = h('button', { title: 'J’ai appris un truc', 'aria-label': 'Garder dans Appris', onclick: e => {
-      if (!S.saved.some(s => s.id === v.id)) { S.saved.unshift({ id: v.id, title: v.title, channel: v.channel, url: vurl(v) }); save(); }
+      if (!S.saved.some(s => s.id === v.id)) { S.saved.unshift({ id: v.id, title: v.title, channel: v.channel, url: vurl(v) }); save(); learnBoost(v, 2); }
       e.currentTarget.classList.add('done'); toast('Gardé dans « Appris »');
     } }, ico('bookmark'));
     const nope = h('button', { title: 'Pas pour moi (bloque la chaîne)', 'aria-label': 'Bloquer la chaîne', onclick: () => {
-      S.channelsBlocked.push(v.channelId); save(); toast('Chaîne bloquée');
+      S.channelsBlocked.push(v.channelId); save(); learnBoost(v, -4); toast('Chaîne bloquée');
       cards[i].nextElementSibling?.scrollIntoView({ behavior: 'smooth' });
     } }, ico('close'));
     const tapYT = () => { try { player?.getPlayerState() === 1 ? player.pauseVideo() : player?.playVideo(); } catch {} };
@@ -625,6 +684,7 @@ function feedView() {
   const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) activate(+e.target.dataset.i); }, { root: feed, threshold: 0.6 });
   async function activate(i) {
     if (i === cur) return;
+    endDwell();
     cur = i; killPlayer();
     cards.forEach(c => c.querySelector('.slot')?.replaceChildren());
     if (i >= list.length) {
@@ -637,6 +697,7 @@ function feedView() {
     if (!counted.has(v.id)) {
       counted.add(v.id); S.use.shown++; S.seen.push(v.id); S.seen = S.seen.slice(-800); save(); setCounter();
     }
+    dwellState = { v, t0: Date.now() };
     if (v.src === 'pt') {
       const q = '?autoplay=1&muted=0&title=0&warningTitle=0&peertubeLink=0&p2p=0' + (S.detox ? '' : '&loop=1');
       cards[i].querySelector('.slot').replaceChildren(h('iframe', { src: v.embed + q, allow: 'autoplay; fullscreen; picture-in-picture', sandbox: 'allow-same-origin allow-scripts allow-popups allow-presentation' }));
@@ -772,6 +833,10 @@ function settingsView() {
     live(h('textarea', {}, S.block.join(', ')), el => { S.block = el.value.split(',').map(x => x.trim()).filter(Boolean); touchPool(); }),
     h('div', { style: 'margin-top:8px' }, blocked)));
 
+  wrap.append(h('h2', {}, 'Vie privée'), h('div', { class: 'card-box' },
+    sw('Adapter mon fil à mon comportement', 'Seraph observe ce que tu regardes, sur ton téléphone seulement, pour mieux choisir tes vidéos.', S.personalize, v => { S.personalize = v; if (!v) dwellState = null; }),
+    h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => { S.learn = { themes: {}, channels: {}, recent: [] }; save(); toast('Ce que Seraph avait appris est effacé'); } }, 'Effacer ce que Seraph a appris'),
+    h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => show(() => consentView(() => show(settingsView), true)) }, 'Licence et vie privée')));
   wrap.append(h('h2', {}, 'Application'), h('div', { class: 'card-box' },
     h('div', { class: 'small' }, 'Version ' + VERSION + (IS_APK ? ' (appli Android)' : '')),
     h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: async e => {
@@ -787,10 +852,10 @@ function greet() {
   return h('div', { class: 'greet' }, avatar(36, () => go('profile')), h('div', {}, h('div', { class: 'small' }, 'Salut'), h('b', {}, n || 'toi')));
 }
 
-show(S.onboarded ? feedTab : onboardView);
+start();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 setTimeout(checkUpdate, 1500);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); else endDwell(); });
 </script>
 </body>
 </html>

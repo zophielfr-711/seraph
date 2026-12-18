@@ -47,6 +47,10 @@ Ajoute `?fast` à l'adresse : une « heure » dure alors une seconde.
 
 Le projet est un seul fichier, `index.html`, sans dépendance ni étape de build. Voir [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Vie privée
+
+Voir [PRIVACY.md](PRIVACY.md) : tout reste sur ton téléphone, y compris le fil adapté à ton comportement, qui est facultatif.
+
 ## Licence
 
 MIT, voir [LICENSE](LICENSE).
