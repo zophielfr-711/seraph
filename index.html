@@ -99,6 +99,29 @@ a{color:var(--accent)}
 .item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .x{background:var(--surface2);border-radius:10px;padding:6px 10px;display:inline-grid;place-items:center}
 .empty{text-align:center;color:var(--muted);padding:28px 8px}
+
+.center{text-align:center}
+.avatar{border-radius:50%;background:var(--accent-soft);color:var(--accent);display:inline-grid;place-items:center;overflow:hidden;flex:none;font-weight:600;border:2px solid var(--surface);box-shadow:var(--shadow);padding:0}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.x.round{width:44px;height:44px;border-radius:50%;padding:0}
+.small-btn{padding:8px 14px;font-size:14px;border-radius:12px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tile{position:relative;padding:16px 14px;border-radius:18px;background:var(--surface);border:1.5px solid var(--line);color:var(--muted);text-align:left;font-weight:500;transition:background .2s,border-color .2s,color .2s}
+.tile.on{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.tick{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;opacity:0;transform:scale(.6);transition:.2s}
+.tick .ico svg{width:14px;height:14px;stroke-width:2.6}
+.on>.tick{opacity:1;transform:none}
+.srccard{position:relative;display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;padding:18px 54px 18px 18px;margin:12px 0;border-radius:20px;background:var(--surface);border:1.5px solid var(--line);color:var(--ink);transition:background .2s,border-color .2s}
+.srccard b{font-size:17px}
+.srccard.on{background:var(--accent-soft);border-color:var(--accent)}
+.srccard .tick{top:50%;right:16px;margin-top:-11px}
+.dots{display:flex;gap:8px;justify-content:center;margin:6px 0 20px}
+.dots i{width:8px;height:8px;border-radius:99px;background:var(--line);transition:.3s}
+.dots i.past{background:var(--accent-soft)}
+.dots i.on{width:26px;background:var(--accent)}
+.onb-nav{margin-top:18px}
+.keybox{margin-top:10px}
+.item input[type=checkbox]{flex:none;width:20px;height:20px;accent-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -107,7 +130,7 @@ a{color:var(--accent)}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.1'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.2'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -117,6 +140,10 @@ const ICONS = {
   back: '<path d="M15 5l-7 7 7 7"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>',
   down: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',
   moon: '<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>'
 };
 function ico(n) { const e = document.createElement('span'); e.className = 'ico'; e.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[n] + '</svg>'; return e; }
@@ -148,7 +175,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.ra
 
 // ---------- state ----------
 const DEF = {
-  key: '', adult: false, detox: false, sources: { youtube: true, dailymotion: true }, minViews: 5000, batchSize: 20, maxSec: 90,
+  key: '', adult: false, detox: false, onboarded: false, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
   schedule: [1, 2, 3, 4, 6],            // pause (en h) après la série 1, 2, 3...
   block: ['storytime', 'story time', 'réaction', 'reaction', 'choquant', 'tu vas pas croire', "vous n'allez pas croire", 'histoire vraie', 'ia générée', 'ai generated', '😱', '🤯'],
   themes: [
@@ -167,6 +194,9 @@ const DEF = {
   use: { day: '', shown: 0, batch: 0, lockUntil: 0 }
 };
 let S = load();
+if (S.sources.peertube === undefined) S.sources.peertube = true;
+delete S.sources.dailymotion;
+S.pool.videos = S.pool.videos.filter(v => v.src !== 'dm');
 function load() {
   try { return Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem('seraph') || '{}')); }
   catch { return structuredClone(DEF); }
@@ -246,23 +276,22 @@ async function buildYouTube(progress) {
   }
   return vids;
 }
-async function buildDailymotion(progress) {
+async function buildPeerTube(progress) {
   const out = [], seen = new Set();
   for (const t of S.themes.filter(t => t.on)) {
-    progress?.(`Dailymotion « ${t.name} »…`);
-    const u = new URL('https://api.dailymotion.com/videos');
-    const p = { search: t.q, languages: 'fr', shorter_than: 2, limit: 30, sort: 'visited', family_filter: S.adult ? 0 : 1, fields: 'id,title,duration,views_total,owner.id,owner.screenname,language,allow_embed,embed_url' };
+    progress?.(`PeerTube « ${t.name} »…`);
+    const u = new URL('https://sepiasearch.org/api/v1/search/videos');
+    const p = { search: t.q, languageOneOf: 'fr', durationMax: S.maxSec, count: 40, sort: '-views', nsfw: S.adult ? 'both' : 'false', isLive: 'false' };
     for (const [k, v] of Object.entries(p)) u.searchParams.set(k, v);
     const r = await fetch(u);
-    if (!r.ok) throw new Error('Dailymotion ' + r.status);
-    for (const v of (await r.json()).list || []) {
-      if (seen.has(v.id)) continue;
-      seen.add(v.id);
-      const ch = v['owner.screenname'] || '';
-      if (!v.allow_embed || v.duration < 8 || v.duration > S.maxSec || (v.views_total || 0) < Math.floor(S.minViews / 5)) continue;
-      if (v.language && v.language !== 'fr') continue;
-      if (clickbait(v.title, ch)) continue;
-      out.push({ src: 'dm', embed: v.embed_url, id: v.id, title: v.title, channel: ch, channelId: 'dm:' + v['owner.id'], theme: t.name });
+    if (!r.ok) throw new Error('PeerTube ' + r.status);
+    for (const v of (await r.json()).data || []) {
+      if (seen.has(v.uuid)) continue;
+      seen.add(v.uuid);
+      const ch = v.channel?.displayName || v.account?.displayName || '';
+      if (!v.embedUrl || v.duration < 8 || v.duration > S.maxSec) continue;
+      if (clickbait(v.name, ch)) continue;
+      out.push({ src: 'pt', id: v.uuid, embed: v.embedUrl, url: v.url, title: v.name, channel: ch, channelId: 'pt:' + (v.channel?.host || '') + (v.channel?.name || ''), theme: t.name });
     }
   }
   return out;
@@ -271,11 +300,11 @@ async function buildPool(progress) {
   if (!S.themes.some(t => t.on)) throw new Error('Choisis au moins un thème.');
   const jobs = [];
   if (S.sources.youtube && S.key) jobs.push(['yt', buildYouTube]);
-  if (S.sources.dailymotion) jobs.push(['dm', buildDailymotion]);
+  if (S.sources.peertube) jobs.push(['pt', buildPeerTube]);
   if (!jobs.length) throw new Error('Active une source (YouTube demande une clé API).');
   const by = {}, errs = [];
   for (const [k, fn] of jobs) { try { by[k] = shuffle(await fn(progress)); } catch (e) { errs.push(e.message); by[k] = []; } }
-  const out = [], pattern = ['yt', 'dm'];
+  const out = [], pattern = ['yt', 'pt'];
   while (Object.values(by).some(l => l.length)) for (const k of pattern) if (by[k]?.length) out.push(by[k].shift());
   if (!out.length) throw new Error(errs[0] || 'Aucune vidéo trouvée.');
   S.pool = { ts: Date.now(), videos: out };
@@ -283,7 +312,7 @@ async function buildPool(progress) {
   if (errs.length) toast('Source ignorée : ' + errs[0]);
   return out.length;
 }
-const vurl = v => v.src === 'dm' ? 'https://www.dailymotion.com/video/' + v.id : 'https://www.youtube.com/shorts/' + v.id;
+const vurl = v => v.src === 'pt' ? (v.url || v.embed) : 'https://www.youtube.com/shorts/' + v.id;
 function available() {
   const seen = new Set(S.seen), blocked = new Set(S.channelsBlocked);
   return S.pool.videos.filter(v => !seen.has(v.id) && !blocked.has(v.channelId));
@@ -355,39 +384,140 @@ function lockView(onDone) {
   return box;
 }
 
+// ---------- profil ----------
+function resizePhoto(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const n = 256, c = document.createElement('canvas');
+      c.width = c.height = n;
+      const s = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, n, n);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', .85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Image illisible')); };
+    img.src = url;
+  });
+}
+function avatar(size, onclick) {
+  const a = h('button', { class: 'avatar', style: `width:${size}px;height:${size}px;font-size:${Math.round(size / 2.4)}px`, 'aria-label': 'Photo de profil', onclick });
+  if (S.profile.photo) a.append(h('img', { src: S.profile.photo, alt: '' }));
+  else if (S.profile.name.trim()) a.append(S.profile.name.trim()[0].toUpperCase());
+  else a.append(ico('user'));
+  return a;
+}
+function pickPhoto(after) {
+  const inp = h('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try { S.profile.photo = await resizePhoto(f); save(); after(); } catch (err) { toast(err.message); }
+    inp.remove();
+  } });
+  document.body.append(inp);
+  inp.click();
+}
+const touchPool = () => { S.pool.stale = true; save(); };
+function themeTiles(onChange) {
+  const grid = h('div', { class: 'tiles' });
+  S.themes.forEach(t => grid.append(h('button', { class: 'tile' + (t.on ? ' on' : ''), onclick: e => {
+    t.on = !t.on; touchPool(); e.currentTarget.classList.toggle('on', t.on); onChange?.();
+  } }, h('span', { class: 'tick' }, ico('check')), t.name)));
+  return grid;
+}
+
+// ---------- démarrage (première ouverture) ----------
+function onboardView(step = 0) {
+  const go = n => show(() => onboardView(n));
+  const LAST = 3;
+  const wrap = h('div', { class: 'page onb' });
+  wrap.append(h('div', { class: 'dots' }, [0, 1, 2, 3].map(i => h('i', { class: i === step ? 'on' : i < step ? 'past' : '' }))));
+  const err = h('div', { class: 'err small', style: 'min-height:20px;margin-top:10px' });
+  let ok = () => true;
+
+  if (step === 0) {
+    const name = h('input', { type: 'text', value: S.profile.name, placeholder: 'Ton prénom ou un pseudo', maxLength: 24, autocomplete: 'off',
+      oninput: e => { S.profile.name = e.target.value; save(); } });
+    wrap.append(h('div', { class: 'brand', style: 'justify-content:center;margin-top:18px' }, h('div', { class: 'mark' }, ico('leaf')), h('h1', {}, 'Seraph')),
+      h('p', { class: 'sub center' }, 'Des vidéos courtes, des pauses qui grandissent. Commençons par toi.'),
+      h('div', { class: 'center', style: 'margin:22px 0 8px' }, avatar(120, () => pickPhoto(() => go(0)))),
+      h('div', { class: 'center' }, h('button', { class: 'btn ghost', onclick: () => pickPhoto(() => go(0)) }, ico('camera'), S.profile.photo ? 'Changer la photo' : 'Ajouter une photo')),
+      h('label', { class: 'f' }, 'Ton nom'), name);
+  }
+  if (step === 1) {
+    const key = h('input', { type: 'password', value: S.key, placeholder: 'Clé API (tu peux la mettre plus tard)', autocomplete: 'off', oninput: e => { S.key = e.target.value.trim(); save(); } });
+    const keyBox = h('div', { class: 'keybox' }, key, h('div', { class: 'small', style: 'margin-top:6px' }, 'Gratuite, voir le LISEZMOI. Sans clé, YouTube est ignoré.'));
+    const sc = (k, title, text) => {
+      const c = h('button', { class: 'srccard' + (S.sources[k] ? ' on' : ''), onclick: () => {
+        S.sources[k] = !S.sources[k]; touchPool();
+        c.classList.toggle('on', S.sources[k]);
+        if (k === 'youtube') keyBox.style.display = S.sources[k] ? '' : 'none';
+      } }, h('span', { class: 'tick' }, ico('check')), h('b', {}, title), h('span', { class: 'small' }, text));
+      return c;
+    };
+    keyBox.style.display = S.sources.youtube ? '' : 'none';
+    wrap.append(h('h1', {}, 'D’où viennent tes vidéos ?'), h('p', { class: 'sub' }, 'Tu pourras changer ça quand tu veux dans les réglages.'),
+      sc('youtube', 'YouTube', 'Le plus de choix. Demande une clé API gratuite.'),
+      sc('peertube', 'PeerTube', 'Vidéos libres en français. Marche tout de suite, sans clé.'), keyBox);
+    ok = () => (S.sources.youtube || S.sources.peertube) || (err.textContent = 'Garde au moins une source.', false);
+  }
+  if (step === 2) {
+    const add = h('input', { type: 'text', placeholder: 'Ajouter un thème (ex. jardinage)', maxLength: 30 });
+    const area = h('div', {}, themeTiles());
+    wrap.append(h('h1', {}, 'Ce qui te donne envie'), h('p', { class: 'sub' }, 'Touche pour choisir. Tu peux en changer à tout moment.'), area,
+      h('div', { class: 'row', style: 'margin-top:16px;flex-wrap:nowrap' }, add,
+        h('button', { class: 'btn ghost', style: 'flex:none', onclick: () => {
+          const n = add.value.trim();
+          if (!n) return;
+          S.themes.push({ name: n, q: n, on: true }); touchPool(); area.replaceChildren(themeTiles()); add.value = '';
+        } }, ico('plus'), 'Ajouter')));
+    ok = () => S.themes.some(t => t.on) || (err.textContent = 'Choisis au moins un thème.', false);
+  }
+  if (step === 3) {
+    const opt = (detox, title, text) => {
+      const c = h('button', { class: 'srccard' + (S.detox === detox ? ' on' : ''), onclick: () => { S.detox = detox; if (!detox) S.batchSize = 100; save(); go(3); } },
+        h('span', { class: 'tick' }, ico('check')), h('b', {}, title), h('span', { class: 'small' }, text));
+      return c;
+    };
+    wrap.append(h('h1', {}, 'Ton rythme'), h('p', { class: 'sub' }, 'Les pauses t’aident à décrocher. Modifiable dans les réglages.'),
+      opt(false, 'Normal', '100 vidéos par série, puis des pauses de 1 h, 2 h, 3 h, 4 h, 6 h.'),
+      opt(true, 'Détox', '10 vidéos, pauses de 2 h, 4 h, 8 h, 3 séries par jour, noir et blanc.'));
+  }
+  wrap.append(err, h('div', { class: 'row sp onb-nav' },
+    step ? h('button', { class: 'btn ghost', onclick: () => go(step - 1) }, ico('back'), 'Retour') : h('span'),
+    h('button', { class: 'btn', onclick: () => {
+      if (!ok()) return;
+      if (step < LAST) go(step + 1);
+      else { S.onboarded = true; save(); show(homeView); }
+    } }, step < LAST ? 'Continuer' : 'Terminer')));
+  return wrap;
+}
+
+// ---------- accueil ----------
 function homeView() {
   const wrap = h('div', { class: 'page' });
   const lock = lockedUntil();
-  wrap.append(h('div', { class: 'brand' }, h('div', { class: 'mark' }, ico('leaf')), h('h1', {}, 'Seraph')),
-    h('p', { class: 'sub' }, 'Des shorts en français, sur les thèmes que tu choisis. Des pauses de plus en plus longues.'));
+  const name = S.profile.name.trim();
+  wrap.append(h('div', { class: 'row sp', style: 'margin:4px 0 18px;flex-wrap:nowrap' },
+    h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:12px;min-width:0' }, avatar(52, () => show(settingsView)),
+      h('div', { style: 'min-width:0' }, h('div', { class: 'small' }, 'Bonjour'), h('h1', { style: 'font-size:24px;overflow:hidden;text-overflow:ellipsis' }, name || 'Seraph'))),
+    h('button', { class: 'x round', 'aria-label': 'Réglages', onclick: () => show(settingsView) }, ico('gear'))));
   if (updateReady()) wrap.append(h('div', { class: 'card-box accent' }, h('b', {}, 'Nouvelle version disponible'), h('div', { class: 'small' }, `Version ${latestVersion} (tu as la ${VERSION}).`),
     IS_APK ? h('a', { class: 'btn', style: 'margin-top:12px;text-decoration:none', href: apkUrl || 'https://github.com/' + REPO + '/releases/latest', target: '_blank', rel: 'noopener' }, ico('down'), 'Télécharger l’APK')
            : h('button', { class: 'btn', style: 'margin-top:12px', onclick: () => location.reload() }, 'Mettre à jour')));
   if (location.protocol === 'file:') wrap.append(h('div', { class: 'card-box warn' }, 'Cette page est ouverte comme un fichier : YouTube refusera de lire les vidéos. Lance-la via un petit serveur ou un hébergement (voir LISEZMOI.md).'));
-  if (S.sources.youtube && !S.key) wrap.append(h('div', { class: 'card-box warn' }, 'YouTube est ignoré tant que tu n’as pas collé une clé API dans les réglages (gratuit). Dailymotion marche sans clé.'));
-  if (lock) { wrap.append(h('div', { class: 'card-box' }, lockView(() => show(homeView)))); }
-  const hrs = pauseHours();
+  if (S.sources.youtube && !S.key) wrap.append(h('div', { class: 'card-box warn' }, 'YouTube est ignoré tant que tu n’as pas collé une clé API dans les réglages (gratuit). PeerTube marche sans clé.'));
+  if (lock) wrap.append(h('div', { class: 'card-box' }, lockView(() => show(homeView))));
   wrap.append(h('div', { class: 'card-box' },
     h('div', { class: 'row sp' }, h('b', {}, `Série ${S.use.batch + 1}`), h('span', {}, `${Math.min(S.use.shown, BS())} / ${BS()} vues`)),
     h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, S.use.shown / BS() * 100)}%` })),
-    h('div', { class: 'small' }, `Ensuite : pause de ${hrs} h. Les pauses grandissent : ${SCHED().join(" h → ")} h.`)));
-  const detox = h('input', { type: 'checkbox', checked: S.detox, onchange: e => { S.detox = e.target.checked; save(); show(homeView); } });
-  wrap.append(h('label', { class: 'card-box switch' }, detox, h('div', {}, h('b', {}, 'Mode détox'),
-    h('div', { class: 'small' }, '10 vidéos par série, pauses de 2 h, 4 h puis 8 h, 3 séries max par jour, noir et blanc, pas de lecture en boucle.'))));
-  wrap.append(h('h2', {}, 'Sources'));
-  const srcs = h('div', { class: 'chips' });
-  [['youtube', 'YouTube'], ['dailymotion', 'Dailymotion']].forEach(([k, n]) =>
-    srcs.append(h('button', { class: 'chip' + (S.sources[k] ? ' on' : ''), onclick: e => { S.sources[k] = !S.sources[k]; save(); e.currentTarget.classList.toggle('on', S.sources[k]); } }, n)));
-  wrap.append(srcs);
-  wrap.append(h('h2', {}, 'Thèmes'));
-  const chips = h('div', { class: 'chips' });
-  S.themes.forEach(t => chips.append(h('button', { class: 'chip' + (t.on ? ' on' : ''), onclick: e => { t.on = !t.on; save(); e.currentTarget.classList.toggle('on', t.on); } }, t.name)));
-  wrap.append(chips);
+    h('div', { class: 'small' }, `Ensuite : pause de ${pauseHours()} h. Les pauses grandissent : ${SCHED().join(' h → ')} h.`)));
+  wrap.append(h('h2', {}, 'Tes thèmes'), themeTiles(() => upd()));
   const info = h('div', { class: 'small', style: 'margin-top:14px' });
-  const upd = () => {
+  function upd() {
     const n = available().length;
-    info.textContent = S.pool.ts ? `${n} vidéos prêtes · mise à jour ${new Date(S.pool.ts).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : 'Aucune sélection pour l’instant.';
-  };
+    info.textContent = S.pool.videos.length ? `${n} vidéos prêtes${S.pool.stale ? ' · à actualiser' : ' · mise à jour ' + new Date(S.pool.ts).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : 'Aucune sélection pour l’instant.';
+  }
   upd();
   const err = h('div', { class: 'err small' });
   const refresh = h('button', { class: 'btn ghost', onclick: async () => {
@@ -400,13 +530,12 @@ function homeView() {
   const go = h('button', { class: 'btn big', disabled: !!lock, onclick: async () => {
     go.disabled = true; err.textContent = '';
     try {
-      if (available().length < BS() - S.use.shown || Date.now() - S.pool.ts > 20 * 3600e3) await buildPool(m => info.textContent = m);
+      if (S.pool.stale || available().length < BS() - S.use.shown || Date.now() - S.pool.ts > 20 * 3600e3) await buildPool(m => info.textContent = m);
     } catch (e) { err.textContent = e.message; if (!available().length) { go.disabled = false; return; } }
     show(feedView);
   } }, lock ? 'Pause en cours…' : S.use.shown ? 'Reprendre' : 'Commencer');
   wrap.append(go);
-  wrap.append(h('div', { class: 'row sp', style: 'margin-top:22px' },
-    h('button', { class: 'btn ghost', onclick: () => show(settingsView) }, ico('gear'), 'Réglages'),
+  wrap.append(h('div', { class: 'row', style: 'margin-top:20px' },
     h('button', { class: 'btn ghost', onclick: () => show(savedView) }, ico('sprout'), `Appris (${S.saved.length})`)));
   return wrap;
 }
@@ -432,7 +561,7 @@ function feedView() {
       cards[i].nextElementSibling?.scrollIntoView({ behavior: 'smooth' });
     } }, ico('close'));
     const tapYT = () => { try { player?.getPlayerState() === 1 ? player.pauseVideo() : player?.playVideo(); } catch {} };
-    const layers = v.src === 'dm' ? [h('div', { class: 'tap edge l' }), h('div', { class: 'tap edge r' })] : [h('div', { class: 'tap', onclick: tapYT })];
+    const layers = v.src !== 'yt' ? [h('div', { class: 'tap edge l' }), h('div', { class: 'tap edge r' })] : [h('div', { class: 'tap', onclick: tapYT })];
     const body = slot;
     cards.push(h('section', { class: 'card', 'data-i': i },
       h('div', { class: 'stage' }, body, ...layers, h('div', { class: 'info' }, h('b', {}, v.title), h('span', {}, `${v.channel} · ${v.theme}`)), h('div', { class: 'side' }, learned, nope))));
@@ -460,8 +589,9 @@ function feedView() {
     if (!counted.has(v.id)) {
       counted.add(v.id); S.use.shown++; S.seen.push(v.id); S.seen = S.seen.slice(-800); save(); setCounter();
     }
-    if (v.src === 'dm') {
-      cards[i].querySelector('.slot').replaceChildren(h('iframe', { src: (v.embed || 'https://geo.dailymotion.com/player.html?video=' + v.id) + '&mute=0&autoplay=true', allow: 'autoplay; fullscreen; picture-in-picture', allowfullscreen: 'true' }));
+    if (v.src === 'pt') {
+      const q = '?autoplay=1&muted=0&title=0&warningTitle=0&peertubeLink=0&p2p=0' + (S.detox ? '' : '&loop=1');
+      cards[i].querySelector('.slot').replaceChildren(h('iframe', { src: v.embed + q, allow: 'autoplay; fullscreen; picture-in-picture', sandbox: 'allow-same-origin allow-scripts allow-popups allow-presentation' }));
       return;
     }
     await loadYT();
@@ -492,58 +622,79 @@ function savedView() {
 }
 
 function settingsView() {
-  const key = h('input', { type: 'password', value: S.key, placeholder: 'AIza…', autocomplete: 'off' });
-  const adult = h('input', { type: 'checkbox', checked: S.adult });
-  const minViews = h('input', { type: 'number', value: S.minViews, min: 0 });
-  const batch = h('input', { type: 'number', value: S.batchSize, min: 1, max: 100 });
-  const sched = h('input', { type: 'text', value: S.schedule.join(', ') });
-  const block = h('textarea', {}, S.block.join(', '));
+  const wrap = h('div', { class: 'page' });
+  const live = (el, fn) => { el.addEventListener('input', () => { fn(el); save(); }); return el; };
+  const sw = (title, text, checked, fn) => h('label', { class: 'switch', style: 'margin:12px 0' },
+    h('input', { type: 'checkbox', checked, onchange: e => { fn(e.target.checked); save(); } }), h('div', {}, h('b', {}, title), text ? h('div', { class: 'small' }, text) : null));
+
+  wrap.append(h('div', { class: 'row sp' }, h('h1', {}, 'Réglages'), h('button', { class: 'btn ghost', onclick: () => {
+    S.themes = S.themes.filter(t => t.name.trim() && t.q.trim()); save(); show(homeView);
+  } }, ico('back'), 'Terminé')));
+
+  // profil
+  const nameIn = live(h('input', { type: 'text', value: S.profile.name, placeholder: 'Ton prénom ou un pseudo', maxLength: 24 }), el => S.profile.name = el.value);
+  wrap.append(h('h2', {}, 'Profil'), h('div', { class: 'card-box' },
+    h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:14px' }, avatar(76, () => pickPhoto(() => show(settingsView))),
+      h('div', { style: 'flex:1;min-width:0' }, nameIn,
+        h('div', { class: 'row', style: 'margin-top:8px;gap:8px' },
+          h('button', { class: 'btn ghost small-btn', onclick: () => pickPhoto(() => show(settingsView)) }, ico('camera'), S.profile.photo ? 'Changer' : 'Photo'),
+          S.profile.photo ? h('button', { class: 'btn ghost small-btn', onclick: () => { S.profile.photo = ''; save(); show(settingsView); } }, 'Retirer') : null)))));
+
+  // sources
+  const keyBox = h('div', { style: 'margin-top:8px' });
+  const drawKey = () => keyBox.replaceChildren(S.sources.youtube ? h('div', {},
+    h('label', { class: 'f' }, 'Clé API YouTube (YouTube Data API v3)'),
+    live(h('input', { type: 'password', value: S.key, placeholder: 'AIza…', autocomplete: 'off' }), el => { S.key = el.value.trim(); touchPool(); }),
+    h('div', { class: 'small' }, 'Reste dans l’appli uniquement. Crée-la sur console.cloud.google.com.')) : '');
+  drawKey();
+  wrap.append(h('h2', {}, 'Sources'), h('div', { class: 'card-box' },
+    sw('YouTube', 'Demande une clé API gratuite.', S.sources.youtube, v => { S.sources.youtube = v; touchPool(); drawKey(); }),
+    sw('PeerTube', 'Vidéos libres en français, sans clé.', S.sources.peertube, v => { S.sources.peertube = v; touchPool(); }),
+    keyBox));
+
+  // thèmes (modifiés en direct)
   const rows = h('div', {});
-  const draft = S.themes.map(t => ({ ...t }));
-  const drawThemes = () => {
-    rows.replaceChildren(...draft.map((t, i) => h('div', { class: 'item' },
-      h('input', { type: 'checkbox', checked: t.on, onchange: e => t.on = e.target.checked }),
-      h('input', { type: 'text', value: t.name, style: 'max-width:110px', oninput: e => t.name = e.target.value }),
-      h('input', { type: 'text', value: t.q, oninput: e => t.q = e.target.value }),
-      h('button', { class: 'x', 'aria-label': 'Retirer', onclick: () => { draft.splice(i, 1); drawThemes(); } }, ico('close')))));
-  };
-  drawThemes();
+  const drawRows = () => rows.replaceChildren(...S.themes.map((t, i) => h('div', { class: 'item', style: 'gap:8px' },
+    h('input', { type: 'checkbox', checked: t.on, onchange: e => { t.on = e.target.checked; touchPool(); } }),
+    live(h('input', { type: 'text', value: t.name, style: 'max-width:120px' }), el => t.name = el.value),
+    live(h('input', { type: 'text', value: t.q, placeholder: 'mots de recherche' }), el => { t.q = el.value; touchPool(); }),
+    h('button', { class: 'x', 'aria-label': 'Retirer', onclick: () => { S.themes.splice(i, 1); touchPool(); drawRows(); } }, ico('close')))));
+  drawRows();
+  wrap.append(h('h2', {}, 'Thèmes'), h('div', { class: 'card-box' }, rows,
+    h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => { S.themes.push({ name: 'Nouveau', q: '', on: true }); drawRows(); } }, ico('plus'), 'Ajouter un thème')));
+
+  // rythme
+  wrap.append(h('h2', {}, 'Rythme'), h('div', { class: 'card-box' },
+    sw('Mode détox', '10 vidéos par série, pauses de 2 h, 4 h puis 8 h, 3 séries max par jour, noir et blanc, pas de boucle.', S.detox, v => S.detox = v),
+    h('label', { class: 'f' }, 'Vidéos par série (1 à 100)'),
+    live(h('input', { type: 'number', value: S.batchSize, min: 1, max: 100 }), el => S.batchSize = Math.max(1, Math.min(100, +el.value || 100))),
+    h('label', { class: 'f' }, 'Pauses en heures après la série 1, 2, 3… (la dernière valeur se répète)'),
+    live(h('input', { type: 'text', value: S.schedule.join(', ') }), el => { const sc = el.value.split(',').map(x => parseFloat(x)).filter(x => x > 0); S.schedule = sc.length ? sc : [1, 2, 3, 4, 6]; }),
+    h('div', { class: 'small', style: 'margin-top:6px' }, 'Remise à zéro chaque jour à 5 h.')));
+
+  // filtres
   const blocked = h('div', { class: 'small' }, S.channelsBlocked.length ? `${S.channelsBlocked.length} chaîne(s) bloquée(s). ` : 'Aucune chaîne bloquée. ',
     S.channelsBlocked.length ? h('a', { href: '#', onclick: e => { e.preventDefault(); S.channelsBlocked = []; save(); show(settingsView); } }, 'Tout débloquer') : null);
-  const wrap = h('div', { class: 'page' },
-    h('div', { class: 'row sp' }, h('h1', {}, 'Réglages'), h('button', { class: 'btn ghost', onclick: () => show(homeView) }, ico('back'), 'Annuler')),
-    h('label', { class: 'f' }, 'Clé API YouTube (YouTube Data API v3)'), key,
-    h('div', { class: 'small' }, 'Reste dans ton navigateur uniquement. Crée-la sur console.cloud.google.com, restreins-la à l’API YouTube Data v3.'),
-    h('label', { class: 'f' }, h('span', {}, adult, ' Contenu adulte (désactive le filtre SafeSearch)')),
-    h('h2', {}, 'Limites'),
-    h('label', { class: 'f' }, 'Vidéos par série'), batch,
-    h('label', { class: 'f' }, 'Pauses en heures après la série 1, 2, 3… (la dernière valeur se répète)'), sched,
-    h('div', { class: 'small' }, 'Ex. « 1, 2, 3, 4, 6 » : 20 vidéos, 1 h de pause, 20 vidéos, 2 h de pause, etc. Remise à zéro chaque jour à 5 h.'),
-    h('h2', {}, 'Application'),
+  wrap.append(h('h2', {}, 'Filtres'), h('div', { class: 'card-box' },
+    sw('Contenu adulte', 'Désactive le filtre SafeSearch.', S.adult, v => { S.adult = v; touchPool(); }),
+    h('label', { class: 'f' }, 'Vues minimum'),
+    live(h('input', { type: 'number', value: S.minViews, min: 0 }), el => { S.minViews = +el.value || 0; touchPool(); }),
+    h('label', { class: 'f' }, 'Mots à exclure (séparés par des virgules)'),
+    live(h('textarea', {}, S.block.join(', ')), el => { S.block = el.value.split(',').map(x => x.trim()).filter(Boolean); touchPool(); }),
+    h('div', { style: 'margin-top:8px' }, blocked)));
+
+  // application
+  wrap.append(h('h2', {}, 'Application'), h('div', { class: 'card-box' },
     h('div', { class: 'small' }, 'Version ' + VERSION + (IS_APK ? ' (appli Android)' : '')),
-    h('button', { class: 'btn ghost', style: 'margin-top:8px', onclick: async e => {
-      e.currentTarget.disabled = true;
-      if (await checkUpdate()) { toast('Nouvelle version trouvée'); show(homeView); } else { toast('Tu as la dernière version'); e.currentTarget.disabled = false; }
+    h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: async e => {
+      const b = e.currentTarget; b.disabled = true;
+      if (await checkUpdate()) { toast('Nouvelle version trouvée'); show(homeView); } else { toast('Tu as la dernière version'); b.disabled = false; }
     } }, 'Vérifier les mises à jour'),
-    h('h2', {}, 'Filtres'),
-    h('label', { class: 'f' }, 'Vues minimum'), minViews,
-    h('label', { class: 'f' }, 'Mots à exclure (séparés par des virgules)'), block,
-    h('div', { style: 'margin-top:8px' }, blocked),
-    h('h2', {}, 'Thèmes (nom + recherche YouTube)'), rows,
-    h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => { draft.push({ name: 'Nouveau', q: '', on: true }); drawThemes(); } }, '+ Ajouter un thème'),
-    h('button', { class: 'btn big', onclick: () => {
-      S.key = key.value.trim(); S.adult = adult.checked; S.minViews = +minViews.value || 0;
-      S.batchSize = Math.max(1, Math.min(100, +batch.value || 20));
-      const sc = sched.value.split(',').map(x => parseFloat(x)).filter(x => x > 0);
-      S.schedule = sc.length ? sc : [1, 2, 3, 4, 6];
-      S.block = block.value.split(',').map(x => x.trim()).filter(Boolean);
-      S.themes = draft.filter(t => t.name.trim() && t.q.trim());
-      save(); toast('Réglages enregistrés'); show(homeView);
-    } }, 'Enregistrer'));
+    h('button', { class: 'btn ghost', style: 'margin-top:10px;margin-left:8px', onclick: () => { S.onboarded = false; save(); show(() => onboardView(0)); } }, 'Refaire la présentation')));
   return wrap;
 }
 
-show(homeView);
+show(S.onboarded ? homeView : onboardView);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 setTimeout(checkUpdate, 1500);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });

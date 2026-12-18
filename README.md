@@ -9,7 +9,7 @@ Pas de compte, pas de serveur, pas de pub : tout tourne dans ton navigateur et t
 Ouvre le site (GitHub Pages) : `https://zophielfr-711.github.io/seraph/`
 
 1. Choisis tes thèmes (science, espace, musique, danse, histoire…) et ajoutes-en.
-2. Colle ta clé YouTube dans **Réglages** (voir plus bas). Sans clé, seul Dailymotion fonctionne.
+2. Colle ta clé YouTube dans **Réglages** (voir plus bas). Sans clé, seul PeerTube fonctionne.
 3. Appuie sur **Commencer**.
 
 ### Limites et pauses
