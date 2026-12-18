@@ -230,6 +230,12 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 .loader svg{pointer-events:auto}
 .cat.hop{animation:hop .55s ease-out}
 @keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(-22px) rotate(-4deg)}70%{transform:translateY(0)}85%{transform:translateY(-6px)}100%{transform:translateY(0)}}
+.ring.spin{animation:ringspin 1s linear 3}
+@keyframes ringspin{to{transform:rotate(360deg)}}
+.ring.spin .avatar{animation:ringspin 1s linear 3 reverse}
+.cat.zz .blink{animation:none;transform:scaleY(.08)}
+.cat.zz .head{animation:none;transform:rotate(8deg)}
+.cat.zz .tail{animation-duration:6s}
 </style>
 </head>
 <body>
@@ -238,7 +244,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.15'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.16'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -561,7 +567,7 @@ function dayGreeting() {
   if (m && S.eggDay !== day) { S.eggDay = day; save(); setTimeout(() => toast(m), 1200); }
 }
 function start() {
-  dayGreeting(); show(needConsent() ? () => consentView(start) : (S.onboarded ? feedTab : onboardView)); }
+  dayGreeting(); nightGreeting(); show(needConsent() ? () => consentView(start) : (S.onboarded ? feedTab : onboardView)); }
 
 // ---------- chargement des vidéos : préchargement et petit chat ----------
 const CAT = '<svg class="cat" viewBox="-30 0 160 120" aria-hidden="true"><path class="tail" d="M84 106 C108 106 110 82 98 72" fill="none" stroke="#f1e7d8" stroke-width="8" stroke-linecap="round"/><ellipse cx="60" cy="88" rx="27" ry="28" fill="#f1e7d8"/><ellipse class="paw" cx="49" cy="113" rx="9" ry="5" fill="#f1e7d8" stroke="#000" stroke-width="2"/><ellipse cx="71" cy="113" rx="9" ry="5" fill="#f1e7d8" stroke="#000" stroke-width="2"/><g class="yarn"><path d="M-10 114 C-24 118 -26 108 -30 112" fill="none" stroke="#ff5c8a" stroke-width="2" stroke-linecap="round"/><g class="ball"><circle cx="-6" cy="108" r="9" fill="#ff5c8a"/><path d="M-13 105 Q-6 100 1 106 M-14 110 Q-6 105 2 111 M-11 114 Q-5 111 0 115" fill="none" stroke="#ffd0dd" stroke-width="1.4" stroke-linecap="round"/></g></g><g class="head"><path d="M41 38 L44 14 L58 30 Z M79 38 L76 14 L62 30 Z" fill="#f1e7d8"/><path d="M45 32 L46 21 L53 29 Z M75 32 L74 21 L67 29 Z" fill="#ff9db8"/><circle cx="60" cy="50" r="22" fill="#f1e7d8"/><ellipse class="blink" cx="51" cy="50" rx="2.6" ry="3.6" fill="#1b1b1f"/><ellipse class="blink" cx="69" cy="50" rx="2.6" ry="3.6" fill="#1b1b1f"/><path d="M57.5 57 L62.5 57 L60 60 Z" fill="#ff7aa8"/><path d="M60 60 Q56 65 52 62 M60 60 Q64 65 68 62" fill="none" stroke="#1b1b1f" stroke-width="1.6" stroke-linecap="round"/></g></svg>';
@@ -570,7 +576,8 @@ function loaderEl() {
   e.insertAdjacentHTML('afterbegin', CAT);
   const c = e.querySelector('svg'), say = ['Miaou !', 'Prrrr…', 'Mrrp ?', 'Le chat te salue.', 'Chut, il joue avec sa pelote.'];
   let n = 0;
-  c.addEventListener('click', () => { c.classList.remove('hop'); void c.getBoundingClientRect(); c.classList.add('hop'); toast(say[n++ % say.length]); });
+  const sleepy = tapper(10, () => { c.classList.add('zz'); toast('Chut. Il dort.'); setTimeout(() => c.classList.remove('zz'), 6000); });
+  c.addEventListener('click', () => { sleepy(); c.classList.remove('hop'); void c.getBoundingClientRect(); c.classList.add('hop'); toast(say[n++ % say.length]); });
   return e;
 }
 const hideLoader = l => { if (!l.isConnected || l.classList.contains('out')) return; l.classList.add('out'); setTimeout(() => l.remove(), 450); };
@@ -584,6 +591,24 @@ function warmNext(list, i) { // charge à l'avance (sans lecture) les 2 vidéos 
     document.body.append(f); warm.push(f);
   }
 }
+
+// ---------- petits secrets ----------
+function tapper(n, fn) { let k = 0, t; return () => { clearTimeout(t); t = setTimeout(() => k = 0, 1500); if (++k >= n) { k = 0; fn(); } }; }
+function themeEgg(name) {
+  const m = { chat: 'Excellent choix. Le chat du chargement approuve.', chats: 'Excellent choix. Le chat du chargement approuve.', chaton: 'Excellent choix. Le chat du chargement approuve.', minou: 'Excellent choix. Le chat du chargement approuve.', miaou: 'Excellent choix. Le chat du chargement approuve.',
+    '42': 'La réponse à tout. Reste à trouver la question.', seraph: 'Tu m’as trouvé.', 'séraphin': 'Tu m’as trouvé.', ange: 'Les anges ont huit yeux. Ici, en tout cas.', licorne: 'Rare, mais ça existe.', dragon: 'Attention, ça mord.', pizza: 'Thème validé à l’unanimité.', sieste: 'Le meilleur thème de la liste.', café: 'Avec modération.', cafe: 'Avec modération.' };
+  const t = m[name.trim().toLowerCase()]; if (t) toast(t);
+}
+function nameEgg(name) {
+  const k = name.trim().toLowerCase();
+  const m = { seraph: 'Il ne peut en rester qu’un.', chat: 'Miaou. Enchanté.', admin: 'Bien tenté.', root: 'Pas ici.', 'dieu': 'Humble, en plus.', simon: 'Salut le créateur, si c’est bien toi.' };
+  if (m[k]) setTimeout(() => toast(m[k]), 400);
+}
+function nightGreeting() {
+  const d = new Date(), h0 = d.getHours(), day = d.toDateString() + 'n';
+  if (h0 >= 1 && h0 < 5 && S.eggDay !== day) { S.eggDay = day; save(); setTimeout(() => toast('Il est tard. Seraph te souhaite de dormir.'), 1500); }
+}
+const COUNT_EGG = { 42: '42. La réponse à tout.', 77: 'Un chiffre qui porte bonheur.', 50: 'La moitié. Respire.' };
 
 // ---------- views ----------
 let timers = [];
@@ -624,7 +649,9 @@ function avatar(size, onclick) {
   if (S.profile.photo) a.append(h('img', { src: S.profile.photo, alt: '' }));
   else if (S.profile.name.trim()) a.append(S.profile.name.trim()[0].toUpperCase());
   else a.append(ico('user'));
-  return h('div', { class: 'ring' + (S.halo ? ' halo' : ''), style: `width:${size + 10}px;height:${size + 10}px` }, a);
+  const ringEl = h('div', { class: 'ring' + (S.halo ? ' halo' : ''), style: `width:${size + 10}px;height:${size + 10}px` }, a);
+  ringEl.addEventListener('click', tapper(6, () => { ringEl.classList.add('spin'); setTimeout(() => ringEl.classList.remove('spin'), 3000); }));
+  return ringEl;
 }
 function pickPhoto(after) {
   const inp = h('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: async e => {
@@ -655,6 +682,7 @@ function pauseScreen() {
   const arc = dial.querySelector('.arc');
   const count = h('div', { class: 'count' });
   dial.append(count);
+  dial.addEventListener('click', tapper(8, () => toast('Le temps passe plus vite quand on regarde par la fenêtre.')));
   const btn = h('button', { class: 'btn big', disabled: true }, 'Nouvelle série');
   let logoEl;
   const wrap = h('div', { class: 'pause' },
@@ -685,7 +713,7 @@ function onboardView(step = 0) {
 
   if (step === 0) {
     const name = h('input', { type: 'text', value: S.profile.name, placeholder: 'Ton prénom ou un pseudo', maxLength: 24, autocomplete: 'off',
-      oninput: e => { S.profile.name = e.target.value; save(); } });
+      oninput: e => { S.profile.name = e.target.value; save(); clearTimeout(window.__ne); window.__ne = setTimeout(() => nameEgg(e.target.value), 900); } });
     wrap.append(h('div', { class: 'center', style: 'margin-top:14px' }, h('div', { class: 'mark2 big' }, logoSvg(52, 'flap')), h('h1', { style: 'margin-top:10px' }, 'Seraph')),
       h('p', { class: 'sub center' }, 'Des vidéos courtes, des pauses qui grandissent. Commençons par toi.'),
       h('div', { class: 'center', style: 'margin:22px 0 8px' }, avatar(112, () => pickPhoto(() => to(0)))),
@@ -769,7 +797,8 @@ function feedView() {
   const list = rank(available()).slice(0, need);
   const feed = h('div', { class: 'feed' + (S.detox ? ' detox' : '') });
   const counter = h('span', { class: 'pill' }, '');
-  const setCounter = () => counter.textContent = `${Math.min(S.use.shown, BS())} / ${BS()}`;
+  const setCounter = () => { counter.textContent = `${Math.min(S.use.shown, BS())} / ${BS()}`; if (COUNT_EGG[S.use.shown] && S.use.shown < BS() && !S.detox) setTimeout(() => toast(COUNT_EGG[S.use.shown]), 700); };
+  counter.addEventListener('click', tapper(10, () => toast('Tu comptes ? Bien. Moi aussi.')));
   setCounter();
   const cards = [];
   list.forEach((v, i) => {
@@ -864,7 +893,7 @@ function exploreView() {
         const n = add.value.trim();
         if (!n) return;
         S.themes.push({ name: n, q: n, on: true }); touchPool(); add.value = ''; draw();
-        if (/^(chat|chats|chaton|minou|miaou)$/i.test(n)) toast('Excellent choix. Le chat du chargement approuve.');
+        themeEgg(n);
       } }, ico('plus'), 'Ajouter')));
   draw();
   return shell('explore', wrap);
@@ -1112,7 +1141,7 @@ function settingsView() {
     S.themes = S.themes.filter(t => t.name.trim() && t.q.trim()); save(); go('profile');
   } }, ico('back'), 'Terminé')));
 
-  const nameIn = live(h('input', { type: 'text', value: S.profile.name, placeholder: 'Ton prénom ou un pseudo', maxLength: 24 }), el => S.profile.name = el.value);
+  const nameIn = live(h('input', { type: 'text', value: S.profile.name, placeholder: 'Ton prénom ou un pseudo', maxLength: 24 }), el => { S.profile.name = el.value; clearTimeout(window.__ne); window.__ne = setTimeout(() => nameEgg(el.value), 900); });
   wrap.append(h('h2', {}, 'Profil'), h('div', { class: 'card-box' },
     h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:14px' }, avatar(72, () => pickPhoto(() => show(settingsView))),
       h('div', { style: 'flex:1;min-width:0' }, nameIn,
