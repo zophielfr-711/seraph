@@ -176,7 +176,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.6'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.7'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -253,6 +253,7 @@ const DEF = {
   use: { day: '', shown: 0, batch: 0, lockUntil: 0 }
 };
 let S = load();
+if ((S.ver || 0) < 2) { S.batchSize = 100; S.ver = 2; save(); } // anciennes versions : 20 vidéos -> 100
 if (S.sources.peertube === undefined) S.sources.peertube = true;
 delete S.sources.dailymotion;
 S.pool.videos = S.pool.videos.filter(v => v.src !== 'dm');
