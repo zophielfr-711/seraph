@@ -32,3 +32,7 @@ Tu peux suivre une source publiée par un créateur (voir [FEEDS.md](FEEDS.md)).
 - Les partenariats et publicités sont signalés.
 - Pas de photo de personnes sans leur accord.
 - Les signalements sont examinés ; un badge peut être retiré à tout moment.
+
+## Âge
+
+Seraph est conçu pour les 16 ans et plus. Avant 16 ans, l'accord d'un parent ou tuteur est demandé à l'écran de licence (déclaration sur l'honneur, non vérifiable sans serveur). Pour les mineurs déclarés, le fil adapté reste désactivé.

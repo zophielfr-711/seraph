@@ -190,6 +190,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 .acard .acts .like{flex:none;width:46px;border-radius:12px;background:var(--surface2);color:var(--ink);display:grid;place-items:center}
 .acard .acts .like.on{background:#ff2d6f;color:#fff}
 .acard .acts .like .ico svg{width:20px;height:20px}
+[hidden]{display:none!important}
 .vbadge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;border-radius:99px;padding:3px 9px;background:var(--surface2);color:var(--muted)}
 .vbadge .ico svg{width:12px;height:12px;stroke-width:3}
 .vbadge.account{color:var(--ink)}
@@ -212,7 +213,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.10'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.11'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -491,12 +492,24 @@ function rank(list) {
 }
 
 // ---------- licence et vie privée ----------
-const CONSENT_V = 3; // à augmenter quand les règles changent : l'écran est alors redemandé
+const CONSENT_V = 4; // à augmenter quand les règles changent : l'écran est alors redemandé
 const needConsent = () => !S.consent || S.consent.v < CONSENT_V;
 function consentView(next, again) {
   const sec = (t, ...p) => h('div', { class: 'card-box' }, h('b', {}, t), ...p.map(x => h('p', { class: 'small', style: 'margin:6px 0 0' }, x)));
-  const accept = personalize => { S.consent = { v: CONSENT_V, ts: Date.now() }; S.personalize = personalize; save(); next(); };
-  return h('div', { class: 'page onb' },
+  let age = '';
+  const ageBtns = [['adult', 'J’ai 16 ans ou plus'], ['minor', 'J’ai moins de 16 ans']].map(([k, l]) => h('button', { class: 'chip', onclick: () => { age = k; ageBtns.forEach((b, i) => b.classList.toggle('on', ['adult', 'minor'][i] === k)); update(); } }, l));
+  const parent = h('input', { type: 'checkbox', onchange: () => update() });
+  const parentBox = h('label', { class: 'card-box switch', hidden: true }, parent, h('div', {}, h('b', {}, 'Accord d’un parent ou tuteur'), h('div', { class: 'small' }, 'Un parent ou tuteur a lu ces règles avec moi et m’autorise à utiliser Seraph. Il y a des liens externes et du contenu de créateurs : le fil adapté reste désactivé.')));
+  const b1 = h('button', { class: 'btn big', onclick: () => accept(true) }, 'J’accepte, avec fil adapté');
+  const b2 = h('button', { class: 'btn big ghost', style: 'margin-top:10px', onclick: () => accept(false) }, 'J’accepte, sans fil adapté');
+  const update = () => {
+    parentBox.hidden = age !== 'minor';
+    const ok = age === 'adult' || (age === 'minor' && parent.checked);
+    b1.disabled = b2.disabled = !ok; b1.hidden = age === 'minor';
+    b2.textContent = age === 'minor' ? 'J’accepte avec l’accord de mon parent' : 'J’accepte, sans fil adapté';
+  };
+  const accept = personalize => { if (age === 'minor') personalize = false; S.consent = { v: CONSENT_V, ts: Date.now(), age }; S.personalize = personalize; save(); next(); };
+  const page = h('div', { class: 'page onb' },
     h('div', { class: 'center', style: 'margin:10px 0' }, h('div', { class: 'mark2 big' }, logoSvg(52, 'open'))),
     h('h1', { class: 'center' }, again ? 'Licence et vie privée' : 'Avant de commencer'),
     h('p', { class: 'sub center' }, 'Quelques règles simples, en clair.'),
@@ -505,9 +518,11 @@ function consentView(next, again) {
     sec('Services externes', 'Pour afficher des vidéos, l’appli contacte PeerTube, et YouTube si tu l’actives. Pour les articles, elle contacte HAL, OpenAlex et le CNRS. Les créateurs que tu suis sont hébergés par leurs auteurs, qui verront ton adresse IP. Si tu ajoutes une clé IA pour les résumés, le texte de l’article résumé est envoyé à Anthropic. Ces services voient ton adresse IP et ont leurs propres règles.'),
     sec('Fil adapté (facultatif)', 'Seraph peut observer comment tu regardes : vidéos passées vite, gardées, durée. Il adapte alors ton fil à ce que tu aimes, y compris vers des contenus plus légers si tu passes vite sur tout. Tout reste sur ton téléphone. Tu peux le couper et tout effacer dans Profil, Réglages.',
       'Ça ne remplace pas une aide. Si ça ne va pas, parle à quelqu’un : en France, le 3114 répond 24 h sur 24.'),
-    h('button', { class: 'btn big', onclick: () => accept(true) }, 'J’accepte, avec fil adapté'),
-    h('button', { class: 'btn big ghost', style: 'margin-top:10px', onclick: () => accept(false) }, 'J’accepte, sans fil adapté'),
+    h('h2', {}, 'Ton âge'), h('p', { class: 'small', style: 'margin:0 0 8px' }, 'Seraph est conçu pour les 16 ans et plus. Avant 16 ans, l’accord d’un parent ou tuteur est nécessaire. Sans compte ni serveur, nous ne pouvons pas le vérifier : c’est une déclaration sur l’honneur.'),
+    h('div', { class: 'chips' }, ageBtns), parentBox, b1, b2,
     h('p', { class: 'small center', style: 'margin-top:14px' }, 'Cet écran revient si ces règles changent.'));
+  update();
+  return page;
 }
 function start() { show(needConsent() ? () => consentView(start) : (S.onboarded ? feedTab : onboardView)); }
 
