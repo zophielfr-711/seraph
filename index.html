@@ -255,7 +255,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.29'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.30'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -1057,10 +1057,9 @@ function cleanThemes(verbose) { // les thèmes ajoutés peuvent être supprimés
   S.themes = S.themes.filter(t => {
     if (!base.has(t.name)) t.custom = true;
     if (t.custom && !t.sensitive && (sensitiveOf(t.name) || sensitiveOf(t.q))) { removed++; return false; }
-    if (t.sensitive && !t.host) { removed++; return false; }
     return true;
   });
-  if (removed) { save(); touchPool(); if (verbose !== undefined) setTimeout(() => toast('Un thème sensible sans lien PeerTube a été retiré : ajoute-le depuis Explorer.'), 300); }
+  if (removed) { save(); touchPool(); if (verbose !== undefined) setTimeout(() => toast('Un thème sensible a été retiré : ajoute-le depuis Explorer.'), 300); }
 }
 const SELF_HARM = new Set(['suicide', 'automutilation', 'scarification']);
 const sensitiveOf = q => { const toks = norm(q).split(' '); return toks.some(w => SELF_HARM.has(w)) ? 'selfharm' : toks.some(w => SENS.has(w)) ? 'sensitive' : ''; };
@@ -1068,21 +1067,21 @@ function modal(content) {
   const m = h('div', { class: 'modal' }, h('div', {}, ...content));
   document.body.append(m); return { el: m, close: () => m.remove() };
 }
-function sourceDialog(t, after, isNew) { // source d'un thème sensible : lien PeerTube obligatoire
+function sourceDialog(t, after) { // source facultative d'un thème sensible (instance PeerTube)
   const inp = h('input', { type: 'url', placeholder: 'exemple.tv ou https://exemple.tv', value: t.host || '', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
   const msg = h('div', { class: 'small', style: 'min-height:20px;margin-top:8px' });
   const M = modal([h('h2', { style: 'margin:0 0 6px' }, 'Source pour « ' + t.name + ' »'),
-    h('p', { class: 'small' }, 'Ce thème a besoin d’un lien PeerTube (obligatoire) : colle l’adresse d’une instance de ton choix, Seraph y cherchera ce thème. Seraph ne propose aucune source adulte et ne se branche pas sur les sites commerciaux (ils n’ont pas d’API ouverte utilisable ici). Cette source reste sur ton téléphone.'),
+    h('p', { class: 'small' }, 'Facultatif : colle l’adresse d’une instance PeerTube de ton choix, Seraph y cherchera ce thème. Sans adresse, il cherche sur le moteur PeerTube habituel. Seraph ne propose aucune source adulte et ne se branche pas sur les sites commerciaux (ils n’ont pas d’API ouverte utilisable ici). Cette source reste sur ton téléphone.'),
     inp, msg,
     h('div', { class: 'row', style: 'margin-top:14px' },
-      h('button', { class: 'btn ghost', onclick: () => M.close() }, 'Annuler'),
+      h('button', { class: 'btn ghost', onclick: () => { M.close(); after?.(); } }, 'Plus tard'),
       h('button', { class: 'btn', style: 'flex:1', onclick: async () => {
-        let u = inp.value.trim(); if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u; try { if (u) u = new URL(u).origin; } catch (e) {} if (!u) { msg.textContent = 'Le lien PeerTube est obligatoire pour ce thème.'; msg.className = 'small err'; return; }
+        let u = inp.value.trim(); if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u; try { if (u) u = new URL(u).origin; } catch (e) {} if (!u) { t.host = ''; save(); touchPool(); M.close(); after?.(); return; }
         if (!/^https:\/\/[^\s/]+\.[^\s/]+$/.test(u)) { msg.textContent = 'Adresse invalide : elle doit ressembler à https://exemple.tv'; msg.className = 'small err'; return; }
         msg.textContent = 'Je teste l’instance…'; msg.className = 'small';
         try { const r = await fetch(u + '/api/v1/videos?count=1'); const j = await r.json(); if (!r.ok || !('total' in j)) throw 0; }
         catch (e) { msg.textContent = 'Cette adresse ne répond pas comme une instance PeerTube.'; msg.className = 'small err'; return; }
-        t.host = u; if (isNew) S.themes.push(t); save(); touchPool(); toast('Thème ajouté ✓'); M.close(); after?.();
+        t.host = u; save(); touchPool(); toast('Source enregistrée ✓'); M.close(); after?.();
       } }, 'Enregistrer'))]);
 }
 function sensitiveDialog(name, kind, onAdded) {
@@ -1095,11 +1094,12 @@ function sensitiveDialog(name, kind, onAdded) {
   const chk = h('input', { type: 'checkbox' });
   const mk = () => ({ name, q: name, on: true, custom: true, sensitive: true });
   const M = modal(minor ? [h('h2', { style: 'margin:0 0 8px' }, 'Réservé aux adultes'), h('p', {}, 'Ce thème n’existe pas dans la liste et il est réservé aux personnes de 18 ans et plus.'), h('button', { class: 'btn ghost big', onclick: () => M.close() }, 'Fermer')]
-    : [h('h2', { style: 'margin:0 0 8px' }, 'Ce thème n’existe pas'), h('p', {}, '« ' + name + ' » n’est pas dans la liste. Veux-tu le rajouter ? Il ne sera visible que par toi, et il faut un lien PeerTube pour le configurer.'),
+    : [h('h2', { style: 'margin:0 0 8px' }, 'Ce thème n’existe pas'), h('p', {}, '« ' + name + ' » n’est pas dans la liste. Veux-tu le rajouter ? Il ne sera visible que par toi.'),
       h('label', { class: 'small', style: 'display:flex;gap:8px;align-items:flex-start;margin:10px 0' }, chk, 'J’ai 18 ans ou plus et je choisis moi-même ce contenu.'),
       h('div', { class: 'row', style: 'margin-top:12px' },
         h('button', { class: 'btn ghost', onclick: () => M.close() }, 'Annuler'),
-        h('button', { class: 'btn', style: 'flex:1', onclick: () => { if (!chk.checked) return toast('Coche d’abord la case 18 ans.'); M.close(); sourceDialog(mk(), onAdded, true); } }, 'Continuer'))]);
+        h('button', { class: 'btn ghost', onclick: () => { if (!chk.checked) return toast('Coche d’abord la case 18 ans.'); S.themes.push(mk()); touchPool(); M.close(); onAdded(); } }, 'Continuer'),
+        h('button', { class: 'btn', onclick: () => { if (!chk.checked) return toast('Coche d’abord la case 18 ans.'); const t = mk(); S.themes.push(t); touchPool(); M.close(); onAdded(); sourceDialog(t, onAdded); } }, 'Configurer'))]);
 }
 function exploreView() {
   const wrap = h('div', { class: 'page' }, greet());
