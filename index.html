@@ -255,7 +255,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.31'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.32'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -317,7 +317,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.ra
 
 // ---------- state ----------
 const DEF = {
-  key: '', feeds: [], noAI: true, halo: false, eggDay: '', aiKey: '', follows: [], creators: [], likes: {}, adult: false, detox: false, onboarded: false, consent: null, personalize: false, learn: { themes: {}, channels: {}, recent: [] }, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
+  key: '', feeds: [], connectors: [], noAI: true, halo: false, eggDay: '', aiKey: '', follows: [], creators: [], likes: {}, adult: false, detox: false, onboarded: false, consent: null, personalize: false, learn: { themes: {}, channels: {}, recent: [] }, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
   schedule: [1, 2, 3, 4, 6],            // pause (en h) après la série 1, 2, 3...
   block: ['storytime', 'story time', 'réaction', 'reaction', 'choquant', 'tu vas pas croire', "vous n'allez pas croire", 'histoire vraie', 'ia générée', 'ai generated', '😱', '🤯'],
   themes: [
@@ -449,10 +449,13 @@ async function buildPool(progress) {
   if (S.sources.youtube && S.key) jobs.push(['yt', buildYouTube]);
   if (S.sources.peertube) jobs.push(['pt', buildPeerTube]);
   if (S.feeds.some(f => f.on)) jobs.push(['fd', buildFeeds]);
+  if (S.sources.dailymotion) jobs.push(['dm', buildDailymotion]);
+  if (S.sources.odysee) jobs.push(['od', buildOdysee]);
+  if (S.connectors.some(c => c.on)) jobs.push(['cu', buildCustom]);
   if (!jobs.length) throw new Error('Active une source (YouTube demande une clé API).');
   const by = {}, errs = [];
   for (const [k, fn] of jobs) { try { by[k] = shuffle(await fn(progress)); } catch (e) { errs.push(e.message); by[k] = []; } }
-  const out = [], pattern = ['yt', 'pt', 'fd'];
+  const out = [], pattern = ['yt', 'pt', 'dm', 'od', 'fd', 'cu'];
   while (Object.values(by).some(l => l.length)) for (const k of pattern) if (by[k]?.length) out.push(by[k].shift());
   if (!out.length) throw new Error(errs[0] || 'Aucune vidéo trouvée.');
   S.pool = { ts: Date.now(), videos: out };
@@ -1259,9 +1262,20 @@ function sourcesView() {
     h('div', { style: 'flex:1;min-width:0' }, h('b', {}, f.name + (f.sensitive ? ' 🔒' : '')), h('div', { class: 'small', style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, (f.type === 'peertube' ? 'PeerTube · ' : f.url.includes('youtube.com') ? 'YouTube · ' : 'Flux · ') + f.url.replace(/^https:\/\//, ''))),
     h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: f.on, onchange: e => { f.on = e.target.checked; save(); touchPool(); } })),
     h('button', { class: 'btn ghost small-btn', 'aria-label': 'Supprimer', onclick: () => { if (confirm('Supprimer le flux « ' + f.name + ' » ?')) { S.feeds = S.feeds.filter(x => x !== f); save(); touchPool(); redraw(); } } }, '✕'))));
+  const connectors = h('div', {});
+  if (!S.connectors.length) connectors.append(h('p', { class: 'small' }, 'Aucun connecteur. Un connecteur branche une autre plateforme grâce à un petit fichier JSON.'));
+  S.connectors.forEach(c => connectors.append(h('div', { class: 'card-box', style: 'display:flex;align-items:center;gap:10px' },
+    h('div', { style: 'flex:1;min-width:0' }, h('b', {}, c.name + (c.adult ? ' 🔒' : '')), h('div', { class: 'small' }, c.adult ? 'Pour tes thèmes sensibles' : 'Pour tes thèmes')),
+    h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: c.on, onchange: e => { c.on = e.target.checked; save(); touchPool(); } })),
+    h('button', { class: 'btn ghost small-btn', 'aria-label': 'Supprimer', onclick: () => { if (confirm('Supprimer le connecteur « ' + c.name + ' » ?')) { S.connectors = S.connectors.filter(x => x !== c); save(); touchPool(); redraw(); } } }, '✕'))));
   const st = (ok) => h('span', { class: 'small', style: 'font-weight:700;color:' + (ok ? 'var(--ok,#2ea043)' : 'var(--muted)') }, ok ? 'Connecté ✓' : 'Pas connecté');
   wrap.append(h('div', { class: 'row sp' }, h('h1', {}, 'Flux et connexions'), h('button', { class: 'btn ghost', onclick: () => go('explore') }, ico('back'), 'Retour')),
     h('p', { class: 'sub' }, 'Branche Seraph sur d’autres applications : leurs vidéos arrivent dans ton fil.'),
+    h('h2', {}, 'Plateformes'), h('div', { class: 'card-box' },
+      ...[['youtube', 'YouTube', 'Le plus de choix (clé gratuite, voir plus bas).'], ['peertube', 'PeerTube', 'Vidéos libres en français, sans clé.'], ['dailymotion', 'Dailymotion', 'Sans clé, en français.'], ['odysee', 'Odysee', 'Sans clé, vidéos indépendantes.']].map(([k, n, d]) =>
+        h('label', { class: 'switch', style: 'margin:10px 0' }, h('input', { type: 'checkbox', checked: !!S.sources[k], onchange: e => { S.sources[k] = e.target.checked; save(); touchPool(); } }), h('div', {}, h('b', {}, n), h('div', { class: 'small' }, d))))),
+    h('h2', {}, 'Mes connecteurs'), connectors,
+    h('button', { class: 'btn ghost', style: 'margin:6px 0 14px', onclick: () => connectorDialog(redraw) }, ico('plus'), 'Ajouter un connecteur (JSON)'),
     h('h2', {}, 'Mes flux'), feeds,
     h('button', { class: 'btn', style: 'margin-top:6px', onclick: () => feedDialog(redraw) }, ico('plus'), 'Ajouter un flux'),
     h('h2', {}, 'Où trouver le lien ?'), h('div', { class: 'card-box small' },
@@ -1277,6 +1291,95 @@ function sourcesView() {
     h('div', { class: 'card-box' }, h('div', { class: 'row sp' }, h('b', {}, 'Résumés par IA (Anthropic)'), st(!!S.aiKey)), h('div', { class: 'small', style: 'margin:4px 0 10px' }, 'Facultatif : de meilleurs résumés d’articles. Payant à l’usage.'),
       h('button', { class: 'btn ghost', onclick: () => keyGuide(redraw, 'ai') }, S.aiKey ? 'Refaire avec l’assistant' : 'Récupérer ma clé')));
   return shell('explore', wrap);
+}
+
+// ---------- connecteurs : d'autres plateformes ouvertes, et tes propres sources (JSON) ----------
+async function buildDailymotion(progress) {
+  const out = [], seen = new Set();
+  for (const t of S.themes.filter(t => t.on && !t.sensitive)) {
+    progress?.(`Dailymotion « ${t.name} »…`);
+    const u = new URL('https://api.dailymotion.com/videos');
+    for (const [k, v] of Object.entries({ search: t.q, languages: 'fr', limit: 30, sort: 'relevance', shorter_than: Math.max(1, Math.ceil(S.maxSec / 60)), fields: 'id,title,duration,owner.screenname', flags: 'no_live', family_filter: 'true' })) u.searchParams.set(k, v);
+    const r = await fetch(u); if (!r.ok) throw new Error('Dailymotion ' + r.status);
+    for (const v of (await r.json()).list || []) {
+      if (seen.has(v.id) || v.duration < 8 || v.duration > S.maxSec) continue; seen.add(v.id);
+      const ch = v['owner.screenname'] || '';
+      if (clickbait(v.title, ch)) continue;
+      out.push({ src: 'pt', id: 'dm' + v.id, embed: 'https://www.dailymotion.com/embed/video/' + v.id, url: 'https://www.dailymotion.com/video/' + v.id, title: v.title, channel: ch, channelId: 'dm:' + ch, theme: t.name, dur: v.duration });
+    }
+  }
+  return out;
+}
+async function buildOdysee(progress) {
+  const out = [], seen = new Set();
+  for (const t of S.themes.filter(t => t.on && !t.sensitive)) {
+    progress?.(`Odysee « ${t.name} »…`);
+    const r = await fetch('https://lighthouse.odysee.com/search?' + new URLSearchParams({ s: t.q, size: 40, mediaType: 'video', nsfw: 'false', claimType: 'file' }));
+    if (!r.ok) throw new Error('Odysee ' + r.status);
+    const ids = (await r.json()).map(x => x.claimId).filter(Boolean); if (!ids.length) continue;
+    const c = await fetch('https://api.na-backend.odysee.com/api/v1/proxy?m=claim_search', { method: 'POST', body: JSON.stringify({ method: 'claim_search', params: { claim_ids: ids, page_size: 40, no_totals: true } }) });
+    for (const it of (await c.json()).result?.items || []) {
+      const d = it.value?.video?.duration || 0, ch = it.signing_channel?.name || '';
+      if (seen.has(it.claim_id) || d < 8 || d > S.maxSec || it.value?.stream_type !== 'video') continue; seen.add(it.claim_id);
+      const title = it.value.title || it.name; if (clickbait(title, ch, it.value.description || '')) continue;
+      out.push({ src: 'pt', id: 'od' + it.claim_id, embed: 'https://odysee.com/$/embed/' + encodeURIComponent(it.name) + '/' + it.claim_id, url: 'https://odysee.com/' + encodeURIComponent(it.name) + ':' + it.claim_id.slice(0, 1), title, channel: ch, channelId: 'od:' + ch, theme: t.name, dur: d });
+    }
+  }
+  return out;
+}
+const dig = (o, path) => path ? String(path).split('.').reduce((a, k) => a == null ? a : a[k], o) : undefined;
+function checkSpec(j) {
+  if (!j || j.version !== 1 || typeof j.name !== 'string' || !/^https:\/\/[^\s]+\{q\}/.test(j.url || '')) throw new Error('Connecteur invalide : il faut version 1, un nom et une adresse https contenant {q}.');
+  if (!j.items || !j.map?.id || !j.map?.title || !(j.map.embed || j.map.file || j.embedTemplate)) throw new Error('Connecteur invalide : items, map.id, map.title et une façon d’afficher la vidéo sont obligatoires.');
+  return { id: 'c' + Date.now().toString(36), name: j.name.slice(0, 30), url: j.url, items: j.items, map: j.map, embedTemplate: j.embedTemplate || '', adult: !!j.adult, on: true };
+}
+async function queryConnector(c, q) {
+  const r = await fetch(c.url.replace('{q}', encodeURIComponent(q))); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const list = dig(await r.json(), c.items); if (!Array.isArray(list)) throw new Error('la réponse ne contient pas de liste « ' + c.items + ' »');
+  return list.map(it => {
+    const id = String(dig(it, c.map.id) ?? ''), file = dig(it, c.map.file), emb = dig(it, c.map.embed) || (c.embedTemplate ? c.embedTemplate.replace('{id}', encodeURIComponent(id)) : '');
+    const d = +dig(it, c.map.duration) || 0, ch = String(dig(it, c.map.channel) || c.name);
+    const base = { id: 'c' + c.id + id, title: String(dig(it, c.map.title) || ''), channel: ch, channelId: 'c:' + c.id + ':' + ch, dur: d || 30 };
+    if (!id || !base.title || (d && (d > S.maxSec || d < 8))) return null;
+    if (/^https:\/\//.test(file || '')) return { ...base, src: 'file', url: file };
+    if (/^https:\/\//.test(emb)) return { ...base, src: 'pt', embed: emb, url: emb };
+    return null;
+  }).filter(Boolean);
+}
+async function buildCustom(progress) {
+  const out = [], seen = new Set();
+  for (const c of S.connectors.filter(x => x.on)) {
+    const themes = S.themes.filter(t => t.on && (c.adult ? t.sensitive : !t.sensitive));
+    for (const t of themes) {
+      progress?.(`${c.name} « ${t.name} »…`);
+      try { for (const v of await queryConnector(c, t.q)) if (!seen.has(v.id) && !clickbait(v.title, v.channel)) { seen.add(v.id); out.push({ ...v, theme: t.name }); } }
+      catch (e) { toast(c.name + ' : ' + e.message); }
+    }
+  }
+  return out;
+}
+function connectorDialog(after) {
+  const box = h('textarea', { rows: 8, placeholder: '{ "version": 1, "name": "…", "url": "https://…?q={q}", … }  ou l’adresse d’un fichier .json', spellcheck: 'false', style: 'width:100%;font-family:monospace;font-size:12px' });
+  const chk = h('input', { type: 'checkbox' });
+  const adult = h('label', { class: 'small', style: 'display:none;gap:8px;align-items:flex-start;margin:10px 0' }, chk, 'Ce connecteur est pour adultes. J’ai 18 ans ou plus et je le choisis moi-même.');
+  const msg = h('div', { class: 'small', style: 'min-height:20px;margin-top:8px' });
+  const M = modal([h('h2', { style: 'margin:0 0 6px' }, 'Ajouter un connecteur'),
+    h('p', { class: 'small' }, 'Un connecteur est un petit fichier JSON qui explique à Seraph comment interroger une plateforme (voir CONNECTORS.md). Colle-le ici, ou l’adresse où il est publié. Seraph ne code aucune source adulte : ce sont les tiens.'),
+    box, adult, msg,
+    h('div', { class: 'row', style: 'margin-top:14px' }, h('button', { class: 'btn ghost', onclick: () => M.close() }, 'Annuler'),
+      h('button', { class: 'btn', style: 'flex:1', onclick: async () => {
+        msg.className = 'small'; msg.textContent = 'Je teste…';
+        try {
+          let raw = box.value.trim(); if (/^https:\/\//.test(raw)) raw = await (await fetch(raw)).text();
+          let j; try { j = JSON.parse(raw); } catch (e) { throw new Error('Ce n’est pas du JSON valide.'); }
+          const c = checkSpec(j), host = new URL(c.url.replace('{q}', 'x')).hostname.replace(/[.-]/g, ' ');
+          const sens = c.adult ? 'sensitive' : (sensitiveOf(c.name + ' ' + host) || '');
+          if (sens === 'selfharm') throw new Error('Je ne peux pas ajouter ce connecteur.');
+          if (sens) { c.adult = true; if (S.consent?.age === 'minor') throw new Error('Ce connecteur est réservé aux adultes.'); adult.style.display = 'flex'; if (!chk.checked) throw new Error('Coche la case 18 ans pour continuer.'); }
+          const test = await queryConnector(c, j.testQuery || 'test');
+          S.connectors.push(c); save(); touchPool(); M.close(); toast('Connecteur ajouté ✓ (' + test.length + ' résultats au test)'); after?.();
+        } catch (e) { msg.textContent = e.message === 'Failed to fetch' ? 'Impossible de joindre cette API depuis l’appli (elle doit autoriser l’accès).' : e.message; msg.className = 'small err'; }
+      } }, 'Ajouter'))]);
 }
 
 // ---------- articles ----------
