@@ -137,7 +137,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 .info span{display:block;font-size:14px;margin-top:2px}
 .info em{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.2);font-style:normal;font-size:12px;font-weight:600}
 .side{position:absolute;right:10px;bottom:22px;z-index:4;display:flex;flex-direction:column;gap:18px}
-.side button{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;backdrop-filter:blur(8px);transition:transform .15s}
+.side button{width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));display:grid;place-items:center;backdrop-filter:blur(8px);transition:transform .15s}
 .side button .ico svg{width:24px;height:24px}
 .side button:active{transform:scale(.85)}
 .side button.done{background:var(--g1);color:#000}
@@ -241,7 +241,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.22'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.23'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -271,7 +271,7 @@ function logoSvg(size, state = 'open') {
     setTimeout(() => g.classList.remove('flap'), 4000);
   });
   e.className = 'logo-wrap';
-  e.innerHTML = `<svg class="logo ${state}" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><g class="eye"><path d="M10 50 Q50 12 90 50 Q50 88 10 50 Z" fill="#fff"/><circle cx="50" cy="50" r="17" fill="#6d3df0"/><circle cx="56" cy="44" r="5" fill="#fff"/></g></svg>`;
+  e.innerHTML = `<svg class="logo ${state}" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><path d="M20 46 L22 15 L46 31 Q50 30 54 31 L78 15 L80 46 Q84 52 82 60 Q78 82 50 82 Q22 82 18 60 Q16 52 20 46 Z" fill="#fff"/><g class="eye"><circle cx="38" cy="57" r="4.6" fill="#6d3df0"/><circle cx="62" cy="57" r="4.6" fill="#6d3df0"/></g></svg>`;
   return e;
 }
 function ico(n) { const e = document.createElement('span'); e.className = 'ico'; e.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[n] + '</svg>'; return e; }
