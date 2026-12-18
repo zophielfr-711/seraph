@@ -39,8 +39,7 @@ h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;
 .center{text-align:center}
 .ico{display:inline-flex;vertical-align:middle}
 .ico svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.mark2{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:20px;background:#000;color:#fff;border:1px solid var(--line)}
-@media (prefers-color-scheme:dark){.mark2{background:#fff;color:#000}}
+.mark2{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,#8a4dff,#ff3d8b);color:#fff}
 .card-box{background:var(--surface);border-radius:var(--r);padding:16px;margin:12px 0}
 .card-box.accent{background:var(--blue);color:#fff}
 .card-box.accent .small{color:rgba(255,255,255,.85)}
@@ -162,11 +161,11 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 @media (prefers-color-scheme:dark){.mark2{--mk-bg:#fff}}
 .logo-wrap{display:inline-flex}
 .logo{overflow:visible}
-.logo .wing{transform-origin:66px 54px;transition:transform .8s cubic-bezier(.3,1.5,.5,1)}
-.logo.closed .wing{transform:rotate(66deg)}
-.logo.flap .wing{animation:flap 1.8s ease-in-out infinite}
-@keyframes flap{0%,100%{transform:rotate(6deg)}50%{transform:rotate(56deg)}}
-@media (prefers-reduced-motion:reduce){.logo.flap .wing{animation:none}}
+.logo .eye{transform-box:fill-box;transform-origin:center;transition:transform .5s ease}
+.logo.closed .eye{transform:scaleY(.1)}
+.logo.flap .eye{animation:blinkeye 1.6s ease-in-out infinite}
+@keyframes blinkeye{0%,40%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion:reduce){.logo.flap .eye{animation:none}}
 .mark2.big{width:84px;height:84px;border-radius:26px}
 .side button.liked{background:#ff2d6f;color:#fff}
 .seg{display:flex;background:var(--surface);border-radius:12px;padding:3px;margin:14px 0}
@@ -242,7 +241,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.21'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.22'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -263,20 +262,16 @@ const ICONS = {
   news: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8M8 16h5"/>',
   moon: '<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>'
 };
-const WING = 'M66 47 C72 33 86 25 99 26 C95 30 93 33 92 36 L98 37 C94 41 91 43 89 45 L95 48 C90 51 85 53 81 54 L86 58 C79 62 72 63 66 61 Z';
 function logoSvg(size, state = 'open') {
-  let eyes = '';
-  for (let k = 0; k < 8; k++) { const t = k * Math.PI / 4 + Math.PI / 8, x = (50 + 14.5 * Math.cos(t)).toFixed(1), y = (54 + 14.5 * Math.sin(t)).toFixed(1);
-    eyes += `<circle cx="${x}" cy="${y}" r="3.1" fill="var(--mk-bg)" stroke="currentColor" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="1.2" fill="var(--g2)"/>`; }
   const e = document.createElement('span');
   let taps = 0;
   e.addEventListener('click', () => {
     if (++taps < 7) return;
-    taps = 0; const g = e.firstChild; g.classList.add('flap'); toast('Seraph te regarde, avec ses huit yeux 👁');
+    taps = 0; const g = e.firstChild; g.classList.add('flap'); toast('Seraph te regarde 👁');
     setTimeout(() => g.classList.remove('flap'), 4000);
   });
   e.className = 'logo-wrap';
-  e.innerHTML = `<svg class="logo ${state}" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><g fill="currentColor"><path class="wing" d="${WING}"/></g><g transform="translate(100 0) scale(-1 1)" fill="currentColor"><path class="wing" d="${WING}"/></g><circle cx="50" cy="54" r="21" fill="var(--mk-bg)" stroke="currentColor" stroke-width="3"/>${eyes}<path d="M43 54 Q50 47 57 54 Q50 61 43 54 Z" fill="var(--g2)"/><circle cx="50" cy="54" r="2.6" fill="var(--mk-bg)"/></svg>`;
+  e.innerHTML = `<svg class="logo ${state}" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><g class="eye"><path d="M10 50 Q50 12 90 50 Q50 88 10 50 Z" fill="#fff"/><circle cx="50" cy="50" r="17" fill="#6d3df0"/><circle cx="56" cy="44" r="5" fill="#fff"/></g></svg>`;
   return e;
 }
 function ico(n) { const e = document.createElement('span'); e.className = 'ico'; e.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[n] + '</svg>'; return e; }
@@ -308,7 +303,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.ra
 
 // ---------- state ----------
 const DEF = {
-  key: '', halo: false, eggDay: '', aiKey: '', follows: [], creators: [], likes: {}, adult: false, detox: false, onboarded: false, consent: null, personalize: false, learn: { themes: {}, channels: {}, recent: [] }, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
+  key: '', noAI: true, halo: false, eggDay: '', aiKey: '', follows: [], creators: [], likes: {}, adult: false, detox: false, onboarded: false, consent: null, personalize: false, learn: { themes: {}, channels: {}, recent: [] }, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
   schedule: [1, 2, 3, 4, 6],            // pause (en h) après la série 1, 2, 3...
   block: ['storytime', 'story time', 'réaction', 'reaction', 'choquant', 'tu vas pas croire', "vous n'allez pas croire", 'histoire vraie', 'ia générée', 'ai generated', '😱', '🤯'],
   themes: [
@@ -377,8 +372,11 @@ function isFrench(sn) {
   const t = sn.title + ' ' + (sn.description || '').slice(0, 300);
   return (t.match(FRW) || []).length >= 2;
 }
-function clickbait(title, channel) {
+const AI_RE = /(g[ée]n[ée]r[ée]e?s?|cr[ée][ée]e?s?|faite?s?|r[ée]alis[ée]e?s?|voix|images?|vid[ée]os?|clips?|musique|art|texte|visuels?)\s+(par|avec|en|de|d['’]|via)?\s*(l['’]\s*)?(ia|a\.i\.|ai|intelligence artificielle)\b|\b(ai|ia)[ -](generated|g[ée]n[ée]r[ée]e?s?|made|art|video|voice|music|slop|clone)\b|\b(sora|veo ?[23]?|midjourney|runway ?ml|kling|suno|udio|elevenlabs|dall[- ]?e|stable ?diffusion|deepfake|synthesia|heygen|pika labs|hailuo)\b|#(ai|ia)(art|generated|video|music)?\b|g[ée]n[ée]r[ée]e? par (une )?(ia|intelligence artificielle)/i;
+function looksAI(txt) { return AI_RE.test(txt); }
+function clickbait(title, channel, desc = '') {
   const t = (title + ' ' + channel).toLowerCase();
+  if (S.noAI && looksAI(title + ' ' + channel + ' ' + String(desc).slice(0, 400))) return true;
   if (S.block.some(w => w.trim() && t.includes(w.trim().toLowerCase()))) return true;
   const letters = title.replace(/[^a-zA-ZÀ-ÿ]/g, '');
   if (letters.length > 10 && letters.replace(/[^A-ZÀ-Þ]/g, '').length / letters.length > 0.6) return true;
@@ -405,7 +403,7 @@ async function buildYouTube(progress) {
       if (!v.status.embeddable || v.status.privacyStatus !== 'public') continue;
       if ((+v.statistics.viewCount || 0) < S.minViews) continue;
       if (!isFrench(sn)) continue;
-      if (clickbait(sn.title, sn.channelTitle)) continue;
+      if (clickbait(sn.title, sn.channelTitle, sn.description)) continue;
       vids.push({ src: 'yt', dur: isoSec(v.contentDetails.duration), id: v.id, title: sn.title, channel: sn.channelTitle, channelId: sn.channelId, theme: found.get(v.id) });
     }
   }
@@ -425,7 +423,7 @@ async function buildPeerTube(progress) {
       seen.add(v.uuid);
       const ch = v.channel?.displayName || v.account?.displayName || '';
       if (!v.embedUrl || v.duration < 8 || v.duration > S.maxSec) continue;
-      if (clickbait(v.name, ch)) continue;
+      if (clickbait(v.name, ch, v.description || v.truncatedDescription || '')) continue;
       out.push({ src: 'pt', dur: v.duration, id: v.uuid, embed: v.embedUrl, url: v.url, title: v.name, channel: ch, channelId: 'pt:' + (v.channel?.host || '') + (v.channel?.name || ''), theme: t.name });
     }
   }
@@ -450,7 +448,7 @@ async function buildPool(progress) {
 const vurl = v => v.src === 'pt' ? (v.url || v.embed) : 'https://www.youtube.com/shorts/' + v.id;
 function available() {
   const seen = new Set(S.seen), blocked = new Set(S.channelsBlocked);
-  return S.pool.videos.filter(v => !seen.has(v.id) && !blocked.has(v.channelId));
+  return S.pool.videos.filter(v => !seen.has(v.id) && !blocked.has(v.channelId) && !(S.noAI && looksAI(v.title + ' ' + v.channel)));
 }
 
 // ---------- YouTube player ----------
@@ -1158,6 +1156,8 @@ function profileView() {
     IS_APK ? h('a', { class: 'btn', style: 'margin-top:12px;text-decoration:none', href: apkUrl || 'https://github.com/' + REPO + '/releases/latest', target: '_blank', rel: 'noopener' }, ico('down'), 'Télécharger l’APK')
            : h('button', { class: 'btn', style: 'margin-top:12px', onclick: () => location.reload() }, 'Mettre à jour')));
   if (S.sources.youtube && !S.key) wrap.append(h('div', { class: 'card-box warn' }, 'YouTube est ignoré tant que tu n’as pas collé une clé API dans les réglages.'));
+  wrap.append(h('label', { class: 'card-box switch' }, h('input', { type: 'checkbox', checked: S.noAI, onchange: e => { S.noAI = e.target.checked; save(); touchPool(); } }),
+    h('div', {}, h('b', {}, 'Sans contenu IA'), h('div', { class: 'small' }, 'Écarte les vidéos annoncées comme faites par IA (titre, description, chaîne). Une IA bien cachée peut passer : signale-la avec ⚑.'))));
   wrap.append(h('label', { class: 'card-box switch' }, h('input', { type: 'checkbox', checked: S.detox, onchange: e => { S.detox = e.target.checked; save(); show(profileView); } }),
     h('div', {}, h('b', {}, 'Mode détox'), h('div', { class: 'small' }, '10 vidéos par série, pauses de 2 h, 4 h puis 8 h, 3 séries max par jour, noir et blanc, pas de boucle.'))));
   return shell('profile', wrap);

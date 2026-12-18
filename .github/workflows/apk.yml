@@ -28,7 +28,7 @@ jobs:
       - name: Icône de l'appli
         run: |
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do cp android-icons/$d/*.png android/app/src/main/res/mipmap-$d/; done
-          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#000000</color>\n</resources>\n' > android/app/src/main/res/values/ic_launcher_background.xml
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#8a4dff</color>\n</resources>\n' > android/app/src/main/res/values/ic_launcher_background.xml
       - name: Version de l'appli
         run: |
           CODE=$(date +%s | cut -c1-9)
