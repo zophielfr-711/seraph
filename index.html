@@ -205,37 +205,34 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 .step i{flex:none;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--g1),var(--g2));color:#000;font-style:normal;font-weight:800;display:grid;place-items:center}
 .step p{margin:0;font-size:14px;line-height:1.45}
 .form{display:grid;gap:8px}
-.loader{position:absolute;inset:0;z-index:3;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;text-align:center;padding:0 40px;transition:opacity .4s;pointer-events:none}
-.loader.out{opacity:0}
-.loader svg{width:176px;height:132px;margin-bottom:6px}
-.loader b{font-size:18px}
-.loader span{font-size:14px;color:#9a9aa2;line-height:1.4}
-.cat .tail{transform-origin:84px 104px;animation:tail 1.6s ease-in-out infinite}
-.cat .head{transform-origin:60px 66px;animation:tilt 4s ease-in-out infinite}
-.cat .blink{transform-box:fill-box;transform-origin:center;animation:blink 3.4s infinite}
-@keyframes tail{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(12deg)}}
-@keyframes tilt{0%,40%,100%{transform:rotate(0)}55%,80%{transform:rotate(-6deg)}}
-@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
-.cat .yarn{animation:roll 3.2s ease-in-out infinite}
-.cat .ball{transform-box:fill-box;transform-origin:center;animation:spin 3.2s ease-in-out infinite}
-.cat .paw{animation:swat 3.2s ease-in-out infinite}
-@keyframes roll{0%,8%{transform:translateX(0)}45%,55%{transform:translateX(24px)}92%,100%{transform:translateX(0)}}
-@keyframes spin{0%,8%{transform:rotate(0)}45%,55%{transform:rotate(420deg)}92%,100%{transform:rotate(0)}}
-@keyframes swat{0%,35%,62%,100%{transform:translateX(0)}48%{transform:translateX(-5px)}}
-@media (prefers-reduced-motion:reduce){.cat *{animation:none!important}}
 .ring{position:relative}
 .ring.halo{background:conic-gradient(#ffd54a,#fff3b0,#ffd54a,#ffb300,#ffd54a)}
 .ring.halo::before{content:'';position:absolute;top:-9px;left:24%;width:52%;height:11px;border:3px solid #ffd54a;border-radius:50%;box-shadow:0 0 12px #ffd54a;animation:halo 3s ease-in-out infinite}
 @keyframes halo{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-.loader svg{pointer-events:auto}
-.cat.hop{animation:hop .55s ease-out}
-@keyframes hop{0%{transform:translateY(0)}35%{transform:translateY(-22px) rotate(-4deg)}70%{transform:translateY(0)}85%{transform:translateY(-6px)}100%{transform:translateY(0)}}
 .ring.spin{animation:ringspin 1s linear 3}
 @keyframes ringspin{to{transform:rotate(360deg)}}
 .ring.spin .avatar{animation:ringspin 1s linear 3 reverse}
-.cat.zz .blink{animation:none;transform:scaleY(.08)}
-.cat.zz .head{animation:none;transform:rotate(8deg)}
-.cat.zz .tail{animation-duration:6s}
+.loader{position:absolute;inset:0;z-index:3;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;transition:opacity .4s}
+.loader.out{opacity:0;pointer-events:none}
+.lc{position:relative;width:330px;height:300px;transform-origin:center}
+@media (max-width:350px){.lc{transform:scale(.88)}}
+.lc img,.lc canvas{image-rendering:pixelated;position:absolute;display:block;-webkit-user-drag:none;user-select:none}
+.lc-floor{position:absolute;left:0;right:0;top:254px;height:4px;background:#d9d3cb}
+.lc-cat{left:12px;bottom:46px;cursor:pointer}
+.lc img.lc-yarn{left:190px;bottom:46px;width:40px;height:40px;display:none;animation:yroll 3.2s ease-in-out infinite}
+.lc-yarn.stop{animation-play-state:paused}
+.lc-sw{left:134px;top:170px;width:44px;height:64px;transition:opacity .3s}
+.lc.sleeping .lc-sw{opacity:0}
+.lc-sign{left:50%;top:8px;transform:translateX(-50%);opacity:0}
+.lc-sign.on{animation:flick .9s steps(1) forwards}
+.lc-z{left:104px;top:150px;opacity:0}
+.lc.sleeping .lc-z{animation:zup 2.4s ease-in-out infinite}
+.lc-cat.hop{animation:hop .5s ease-out}
+@keyframes yroll{0%,100%{transform:translateX(0)}50%{transform:translateX(92px)}}
+@keyframes flick{0%{opacity:0}15%{opacity:1}30%{opacity:.2}45%{opacity:1}60%{opacity:.4}75%,100%{opacity:1}}
+@keyframes zup{0%{opacity:0;transform:translate(0,10px)}30%{opacity:1}100%{opacity:0;transform:translate(10px,-26px)}}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-18px)}}
+@media (prefers-reduced-motion:reduce){.lc-yarn,.lc.sleeping .lc-z,.lc-cat.hop{animation:none}}
 </style>
 </head>
 <body>
@@ -244,7 +241,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.16'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.17'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -570,15 +567,48 @@ function start() {
   dayGreeting(); nightGreeting(); show(needConsent() ? () => consentView(start) : (S.onboarded ? feedTab : onboardView)); }
 
 // ---------- chargement des vidéos : préchargement et petit chat ----------
-const CAT = '<svg class="cat" viewBox="-30 0 160 120" aria-hidden="true"><path class="tail" d="M84 106 C108 106 110 82 98 72" fill="none" stroke="#f1e7d8" stroke-width="8" stroke-linecap="round"/><ellipse cx="60" cy="88" rx="27" ry="28" fill="#f1e7d8"/><ellipse class="paw" cx="49" cy="113" rx="9" ry="5" fill="#f1e7d8" stroke="#000" stroke-width="2"/><ellipse cx="71" cy="113" rx="9" ry="5" fill="#f1e7d8" stroke="#000" stroke-width="2"/><g class="yarn"><path d="M-10 114 C-24 118 -26 108 -30 112" fill="none" stroke="#ff5c8a" stroke-width="2" stroke-linecap="round"/><g class="ball"><circle cx="-6" cy="108" r="9" fill="#ff5c8a"/><path d="M-13 105 Q-6 100 1 106 M-14 110 Q-6 105 2 111 M-11 114 Q-5 111 0 115" fill="none" stroke="#ffd0dd" stroke-width="1.4" stroke-linecap="round"/></g></g><g class="head"><path d="M41 38 L44 14 L58 30 Z M79 38 L76 14 L62 30 Z" fill="#f1e7d8"/><path d="M45 32 L46 21 L53 29 Z M75 32 L74 21 L67 29 Z" fill="#ff9db8"/><circle cx="60" cy="50" r="22" fill="#f1e7d8"/><ellipse class="blink" cx="51" cy="50" rx="2.6" ry="3.6" fill="#1b1b1f"/><ellipse class="blink" cx="69" cy="50" rx="2.6" ry="3.6" fill="#1b1b1f"/><path d="M57.5 57 L62.5 57 L60 60 Z" fill="#ff7aa8"/><path d="M60 60 Q56 65 52 62 M60 60 Q64 65 68 62" fill="none" stroke="#1b1b1f" stroke-width="1.6" stroke-linecap="round"/></g></svg>';
+const SPR = {"sleep": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAUCAYAAADlep81AAABeklEQVR42u2WIW+DQBTH3zVkommaBkkqqxDLiYqJqUmCnpioWKYaPsayT0CQE4iK6ubk9ASimUBVLidJ0zRYpt7lgAMeLcvM/goe5N2P/713D4B//ZFcxy4ueccacgFdIpiDF0KRyow15dune+AuL71jUSFEMCeBOOsdAADIyFdQ+KwJjuSQ69gFBUIkeTnw/AAAAN5yDNPZCkQQg7PegYx85Ri6c95sa/lGg8I0SEa+chlznzdbmDw9dgNRYSg6HWOYzla12qqCNgKhlUPqdIx7xUfXwHjLcWdxUxpAF6sCmWzsK9NCmNf0jLtcdaBFKdY2J6jOUBwzApk6RyR5DYq6wGJxC4fDV+m6GpvcjOo1lMqMcZcPPkIQQIcwxWo1pNdScGe3bhnVHVT1AMTzB+P3r2+qhlhb21cLvC9Il3BHWmeZjHxVRy/vH7/2N6B3FnnLcKtEkl8Mp39g+JlB16BlbVMej3lMqAP2uffCb/K0Z0P+AzWJAoL6AUia0jsKLRwPAAAAAElFTkSuQmCC", "sit0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAiCAYAAAA+stv/AAAB/ElEQVR42tVXIWvDQBh9OcpEKaMLmwlj8xEjoqJivyBUV1RMTZX8hqlSPREiJyompkvExHRFRaiIihilRIZSRkXNTSWkae5yd0kH+yCQ447vvfvu3bs74L+Faej0HGOFE35PH6hIYtPQ6WG7rhxLVIj4zi13dqah0yAMhHIR1WqwSOTBf94/KvO0VMAvu0/YbWfwnVvYLo5IyIArEyiSyEfsDWCM5wCAzmgITKbNL8FuO6sc0xkNz6sBFol09qIhTYAHIAsu7QGH7Zr5UUrp3XW3tM3bslIViL0BYm9Q2nd/c8VtN6oBFgmVIKLlBwDb3TBJhN4romiVtaNohSha4fD5xc2tscDCONHSdnGviwgvNaLHyTTLVWlEpqFTp6/D7rUzh+OB88J6maBzQbjgRwTy4ACQ/1cJEfCTCqSA/nIPu9eGv9yjrJ87c9NCfgmFRJhf5yKoSoiCAwApA3cXSSmRJsgxt2Ga3O61pYRX3I5BGEhdxUgR3HY30p5ex5iIjMDOEaSo/jSe304dLB1njOdHX50qEFmBlS1PnWO4VdSAu0iYVWjyEGJqwOnrmZkoWbBpyfkASwN/dRsiYZxotrsR9oGml4GwVF41UxYRJSMK40RLxVdnN6iExnrNir7t6gpRq7qGVRGxTCsbI3sUcwmIvvHDONGK1ziZ+AV5bSuQsznXXgAAAABJRU5ErkJggg==", "sitL": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAiCAYAAAA+stv/AAAB/UlEQVR42tVXIW/CQBh9vZAJQhbWbKYhm69YKsiCnpho0AjE1BRBLPsBU4Rf0CAnJiamCQKBRiCaiSrEQkhl05AFgbmpI+Xo9e7asmRf0oSWr/fe3ffu3Vfgv4VtmfQUucoDfg9vqcrAtmXSXbyS5pI8RCb9RubsbMukfuArjUXyroaIRBL85+NTOk4lD/h5/RGb+B2TfgOuhwMSOuC5CfAkkhGO2rB6YwBArdsBBsPyS7CJ36U5tW7ntBoQkWCzVw1tAlkAuuDaHrCLV6kXpZReX9aF91lbVmsFwlEb4ah99Pzm6iLzvnQNpJHIG4aupye3Hav5bjrD2cP90Xu76Qx3zy8IwshQJsDA2Eu2ZVJ+r8uEx0yo1u3AsZ1MAhUevN8y4Tare4fLAheF8zrAcvklBT8gkAQHgORv3VAFP1oBBjhZbOE2q5gstkj7P3P2toNkCZV2QbLOPGieUAUHAJIG7s2jVCJlkBP6ABvcbVa1hMd7gh/4Wq0Y4cFdb63t6UWMiegI7BRBePWzeHqbHSWzPKs3PriKrALRFVhaeYocwxVeA948Eq5CmYeQUAP9lrk3kzyh6oBSDfxVN0SCMDJcb63sA2WXgYhULpupiEguIwrCyGDiK7IbCndESeaq33ZFhWjI2jAZEcd29jm6R7FSTyirZxBGBt/G6cQv6WQtpEseOSQAAAAASUVORK5CYII=", "sitR": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAiCAYAAAA+stv/AAACAElEQVR42tVXLWvDUBQ9eXQVpWxroCZ01EeMiIqK/YJQXVExNTXyG6ZK5agIkRMVE9MlcrqMilARVTFGiQyljIqZTCUkaV7eR9LBLhQacnnnvHvPO+8G+G+ha2p0jlzuBT9ntxHPwrqmRj/7L2YukSHiWr3S3emaGnm+x7UWka0GjUQa/Pv1jblOQwb88voeh/0CrtWDaSNDQgRcmkCeRDoCZwTtcQkAaE/GwHRWfwsO+wUzpz0Zn1cDNBLx7nlDmEAZgCg4ACgiHsA6WhdXN+h3O9huN5nndpPAD0KlcgUCZ4TAGVHf97ud0ufaNFBGQjQIb/kBwLR3pSR8Z56UHwC22w3aTYKP+TPVORUaWNwzXVOj/FnnFV5sRnfTGVUDjTy4NVRhDlqJw5WBs8J4mpYKMEMgDQ4A6f9S4LrBBD+pQAzoro8wBy246yOK3rOA0y3kEmG6z3lQmeAFBwBSBG6vwkIidZCjHsN4cXPQEhJe/jh6vic0ipE8uGnvhD29ijEREYGdI0he/XE8vLyfJMd52uMy86tSBSIqsKL2yFzDGR9Ia8BehdQq1HkJUTVgDdXETGQdUMgHaBr4i2kIAIgfhIpp77h9oO42EJrKWTulEZEyIj8IlVh8VU6DTCi0r1neb7uqQlRYYxiLiKEbSY7oVcw1lrP66Qehkh/jROIXNSwBXrgslvsAAAAASUVORK5CYII=", "paw": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAiCAYAAAA+stv/AAACEklEQVR42tVXr0/DQBh9dykTZOFHE0wzMl9BKiYQKGQzjUAgyBTZ34BaJglimSKICQSaVE4TglgQVRWELJXNQsgEpgi45dr1ej/aCT61rpd77773vu+7Av8tXMdON7FWecP34VGqsrHr2On34kO6lpoQCfqt0tO5jp3OwpnSXtQ0GyISPPjXw6N0H8sEfGfvAp+LCYJ+C/4IGRI64MYE8iT4iMddOFdPAIDm+RkwGNYvwediIl3TPD/brAdEJNjpVUObQBmALjgAEJ0eICutrd1DtA/2EUVvmedmgyKME1I5A/G4i3jcFb5vH+yXPtfmgTISukFV0w8A/mheSiIc367SDwBR9IZmg+Ll9kbYOYkIjGnmOnaar3VV47FmdDIYCj1g5cH7xzb8zvaqw5WBy8K7HpQaMEOABwcA/rcRuOtJwdcywACD1yX8zjaC1yWK3suAeQmVTMjrnAc1CVVwALCKwEfPSfEI/stMHTchRpIwAgycl6EoigiYtGDP9RDGCaE82K/759obVmlMlo7BdE6nKoElSnvvfoq7y9PC9OczxGYE/79WFei4v0geEw9kJOA9wFdA7366sSG0lgG+A6poKHO3FgFZ6W3qNgQANIwT4o/mGRnKBlDdMlAVlxedVERkFs60vgkpKxlmvirVYBJE1MNVv+2qGpHIBoqMiOd6qzW6o1jpWi7TM4wTkr/G6cQPSUYNGpLanhsAAAAASUVORK5CYII=", "blink": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAiCAYAAAA+stv/AAAB9klEQVR42tVXLW/CUBQ9fVkmCFmWygZZVUEqEIj9ggaNQExNkf6GKcIvaJATiIlpUjExjUA0E1WIZSFPNoQsCEynHnktfX0fLUt2ExJKX985vffc8y7AfwvPsfNrrFXe8Gvez1U29hw7P+2/pWuJCZE47NW+nefYeZImSnsR02yISPDgP69v0n1uTMDv7h9x2C8Rhz0EEQokdMCNCZRJ8EEXIzjTFQCgOxkDs3n7JTjsl9I13cn4uhoQkWBvrxraBOoAdMEBwNLxANXWKofv+UhpZjXOAF2MQBejynuu24fr9oXXrXYBr3QW2+1n7XUjDTDDCaJdgQQfp/ePymdFvws1wMBYzTzHzsu9riI8ZkQPs7mw/hcl8Bw7D4c2gkHn7HB14LXCe56he0tqwQsEeHAA4L+bhAr4RQYYYLw5Ihh0EG+OqLovazm+hEoi5OtcBjUJVXAAIFXg0TqrJNIGOWEbss2DQUdLeOV2TNJEaxQjZfAg2ml7usgdtTLQRPGNS8Crn8XTy6WDsXXOdFX4NMkC0RVYVXlMjuGCD/AaiNaZMAtNaq2sgXBon82k7bNfSwN/MQ0BAElpZgXRTtkH2i4DEalc9qYiIkZGlNLMYuJr0g0mYYn+zZoOoLpCtGRjmIyI7/nnNbpHsdJYLqtnSjOrPMbpxC8TPP/kj2cBRwAAAABJRU5ErkJggg==", "y0": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAZ0lEQVR42mNkgAItKaH/DFjAtWfvGBkYGBgYYYoOuVVhU8dgt6uN4dqzd4yMWlJC/68uOcSAD2jH2DGwMDAwMLxdtIOBEGBiIBKwMDAwMAjHeeBXtauNBlbDgweXz7Vj7CDBQ2yAAwD2viDys4dr4AAAAABJRU5ErkJggg==", "y1": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAeElEQVR42mNkgAItKaH/DFjAtWfvGBkYGBgYYYoOuVXBJYXjPBjeLtrBwMDAwGC3q43h2rN3jEwwRcJxHigmwfiH3KoYtKSE/jPBJN4u2gGXhJmGrJkJ2RR8iplgHGQF6IrhCtF1Y1OM4kZcirEGD7pJsOBhJDbAAQOTRDGL5lTSAAAAAElFTkSuQmCC", "y2": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAZ0lEQVR42mNkgAItKaH/DFjAtWfvGBkYGBgYYYquLjnE8HbRDgYGBgYG4TgPONtuVxvDtWfvGJm0pIT+H3KrYsAFri45xKAlJfSfiYFIMCQUXnv2jtFuVxtOBdoxdgzXnr1jZCQ2wAFqdSMS6EJCWgAAAABJRU5ErkJggg==", "y3": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAcUlEQVR42mNkgAItKaH/DFjAtWfvGBkYGBgYYYoOuVXBJYXjPBjeLtrBwMDAwGC3q43h2rN3jEzYFCGDq0sOMWhJCf1nQhaEKYKZhmwyEzGK4ArxKYLJsSArwKUIxWpcimB8ePBcXXIIqyJY8DASG+AAMv1E7AIcmmUAAAAASUVORK5CYII=", "swOff": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAQCAYAAADAvYV+AAAAPUlEQVR42mN88+LRfwYiARMDCYAkxSzoAqtWrYKzw8LC6OQM2ilmRA7nhw8eYCiQV1AY1G4mFCmMgyMhAQC62hfz19Up0gAAAABJRU5ErkJggg==", "swOn": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAQCAYAAADAvYV+AAAAQ0lEQVR42mN88+LRfwYiARMDCYAkxSzoAqtWrYKzw8LCUOQYkd0s/K4Cw7S3Qh10cDNJihnRwxmfBweJmynz4MA4AwARcBfzB+zjrgAAAABJRU5ErkJggg=="};
+const SPR_SZ = {"sleep": [36, 20], "sit0": [32, 34], "sitL": [32, 34], "sitR": [32, 34], "paw": [32, 34], "blink": [32, 34], "y0": [10, 10], "y1": [10, 10], "y2": [10, 10], "y3": [10, 10], "swOff": [11, 16], "swOn": [11, 16]};
+function pixelText(lines, framed = true) { // texte noir en pixel art, dessiné petit puis agrandi sans lissage
+  const c = document.createElement('canvas'), ctx = c.getContext('2d', { willReadFrequently: true }), font = 'bold 8px "Courier New", monospace';
+  ctx.font = font;
+  const w = Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width))) + 8, hh = lines.length * 10 + 6;
+  c.width = w; c.height = hh; ctx.font = font; ctx.textBaseline = 'top';
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, hh); ctx.fillStyle = '#111';
+  if (framed) { ctx.fillRect(0, 0, w, hh); ctx.fillStyle = '#fff'; ctx.fillRect(2, 2, w - 4, hh - 4); ctx.fillStyle = '#111'; }
+  lines.forEach((l, i) => ctx.fillText(l, 4, 4 + i * 10));
+  const d = ctx.getImageData(0, 0, w, hh);
+  for (let i = 0; i < d.data.length; i += 4) { const v = d.data[i] < 150 ? 17 : 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = (v === 255 && !framed) ? 0 : 255; }
+  ctx.putImageData(d, 0, 0);
+  c.style.width = w * 3 + 'px'; c.style.height = hh * 3 + 'px';
+  return c;
+}
 function loaderEl() {
-  const e = h('div', { class: 'loader', role: 'status' }, h('b', {}, 'Ça charge…'), h('span', {}, 'Soit tu vas trop vite, soit ta connexion est lente.'));
-  e.insertAdjacentHTML('afterbegin', CAT);
-  const c = e.querySelector('svg'), say = ['Miaou !', 'Prrrr…', 'Mrrp ?', 'Le chat te salue.', 'Chut, il joue avec sa pelote.'];
+  const S = 4, im = (k, cls) => { const e = h('img', { src: SPR[k], class: cls, alt: '', draggable: 'false' }); e.style.width = SPR_SZ[k][0] * S + 'px'; e.style.height = SPR_SZ[k][1] * S + 'px'; return e; };
+  const cat = im('sleep', 'lc-cat'), yarn = im('y0', 'lc-yarn'), sw = im('swOff', 'lc-sw');
+  const sign = pixelText(['Tu swipes trop vite,', 'ou vérifie ta', 'connexion internet.']); sign.classList.add('lc-sign');
+  const z = pixelText(['Z  z'], false); z.classList.add('lc-z');
+  const scene = h('div', { class: 'lc sleeping', 'aria-hidden': 'true' }, h('div', { class: 'lc-floor' }), sw, yarn, cat, z, sign);
+  const root = h('div', { class: 'loader', role: 'status', 'aria-label': 'Chargement' }, scene);
+  const setCat = k => { cat.src = SPR[k]; cat.style.width = SPR_SZ[k][0] * S + 'px'; cat.style.height = SPR_SZ[k][1] * S + 'px'; };
+  let state = 'sleep', asleep = false, t0 = 0, frame = 0, tick = 0;
+  const T = (fn, ms) => setTimeout(() => { if (root.isConnected) fn(); }, ms);
+  T(() => { if (state !== 'sleep') return; state = 'sit'; scene.classList.remove('sleeping'); setCat('sit0'); }, 1100);
+  T(() => { if (state !== 'sit') return; state = 'play'; t0 = performance.now(); yarn.style.display = 'block';
+    tick = setInterval(() => {
+      if (!root.isConnected) { clearInterval(tick); return; }
+      if (state !== 'play') return;
+      yarn.src = SPR['y' + (frame++ % 4)];
+      const ph = ((performance.now() - t0) / 3200) % 1, x = .5 - .5 * Math.cos(2 * Math.PI * ph);
+      if (!asleep) setCat(x > .35 ? 'sitR' : 'sit0');
+    }, 140); }, 1500);
+  T(() => { if (asleep) return; state = 'press'; clearInterval(tick); yarn.classList.add('stop'); setCat('paw');
+    T(() => { sw.src = SPR.swOn; }, 500); T(() => sign.classList.add('on'), 750); }, 5200);
+  const say = ['Miaou !', 'Prrrr…', 'Mrrp ?', 'Le chat te salue.', 'Chut, il joue avec sa pelote.'];
   let n = 0;
-  const sleepy = tapper(10, () => { c.classList.add('zz'); toast('Chut. Il dort.'); setTimeout(() => c.classList.remove('zz'), 6000); });
-  c.addEventListener('click', () => { sleepy(); c.classList.remove('hop'); void c.getBoundingClientRect(); c.classList.add('hop'); toast(say[n++ % say.length]); });
-  return e;
+  const sleepy = tapper(10, () => { asleep = true; scene.classList.add('sleeping'); setCat('sleep'); toast('Chut. Il dort.'); T(() => { asleep = false; scene.classList.remove('sleeping'); setCat(state === 'press' ? 'paw' : 'sit0'); }, 6000); });
+  cat.addEventListener('click', () => { sleepy(); if (asleep) return; cat.classList.remove('hop'); void cat.getBoundingClientRect(); cat.classList.add('hop'); toast(say[n++ % say.length]); });
+  return root;
 }
 const hideLoader = l => { if (!l.isConnected || l.classList.contains('out')) return; l.classList.add('out'); setTimeout(() => l.remove(), 450); };
 let warm = [];
