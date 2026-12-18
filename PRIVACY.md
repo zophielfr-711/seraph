@@ -8,6 +8,7 @@
 - PeerTube, via Sepia Search (sepiasearch.org), et les instances PeerTube qui hébergent les vidéos ;
 - YouTube (API et lecteur), seulement si tu actives cette source et ajoutes ta clé (les flux de chaînes YouTube n'ont pas besoin de clé) ;
 - Dailymotion (api.dailymotion.com) et Odysee (lighthouse.odysee.com, api.na-backend.odysee.com), si tu actives ces plateformes ;
+- Bluesky (public.api.bsky.app, video.bsky.app) si tu actives cette plateforme, et jsDelivr (cdn.jsdelivr.net) pour charger hls.js, seulement quand une vidéo HLS doit être lue ;
 - les flux, instances PeerTube et connecteurs que **tu** ajoutes toi-même (voir plus bas) ;
 - HAL (api.archives-ouvertes.fr), OpenAlex (api.openalex.org) et CNRS Le journal (lejournal.cnrs.fr), pour l'onglet Abonnements > Articles ;
 - Anthropic (api.anthropic.com), seulement si tu ajoutes ta propre clé IA dans les réglages : le texte de l'article que tu demandes à résumer lui est alors envoyé.

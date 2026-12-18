@@ -2,7 +2,7 @@
 
 Merci de vouloir aider. Quelques règles pour garder le projet simple.
 
-- **Un seul fichier** : tout est dans `index.html`. Pas de framework, pas de build, pas de dépendance.
+- **Un seul fichier** : tout est dans `index.html`. Pas de framework, pas de build, pas de dépendance. Seule exception : hls.js, chargé à la demande pour lire le HLS (`.m3u8`) sur les appareils qui ne le lisent pas, avec une vérification d'intégrité (SRI) sur une version fixée.
 - **Vie privée d'abord** : rien n'est envoyé à un serveur à nous. Les clés API et les réglages restent dans le navigateur de la personne.
 - **Anti-scroll** : toute nouveauté doit aider à scroller moins, pas plus. Pas de défilement infini, pas de notifications, pas de compteurs de likes.
 - **Contenu** : le projet vise des contenus en français, tous publics. Le dépôt ne contient et n'accepte aucune source ni aucun contenu sexuellement explicite. L'utilisateur adulte peut brancher lui-même sa source (thème sensible + connecteur), derrière un message et une confirmation 18 ans.

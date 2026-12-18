@@ -15,7 +15,7 @@ Ouvre le site (GitHub Pages) : `https://zophielfr-711.github.io/seraph/`, ou ins
 ### Sources : un entonnoir
 
 ```
-SOURCES    YouTube · PeerTube · Dailymotion · Odysee · flux RSS · tes connecteurs · articles
+SOURCES    YouTube · PeerTube · Dailymotion · Odysee · Bluesky · flux RSS · tes connecteurs · articles
    ↓
 FILTRES    pas de contenu IA · mots exclus · clickbait · thèmes sensibles protégés (18+) · âge max des vidéos
    ↓
@@ -24,10 +24,14 @@ PAUSES     séries limitées, pauses qui grandissent, mode détox
 TOI        tu scrolles moins
 ```
 
-- **Plateformes** intégrées, avec un interrupteur chacune : YouTube (sans clé via une passerelle ouverte, ou avec une clé gratuite pour plus de fiabilité), PeerTube, Dailymotion, Odysee. Les trois dernières n'ont pas besoin de clé.
+- **Plateformes** intégrées, avec un interrupteur chacune : YouTube (sans clé via une passerelle ouverte, ou avec une clé gratuite pour plus de fiabilité), PeerTube, Dailymotion, Odysee, Bluesky (fils thématiques publics). Les quatre dernières n'ont pas besoin de clé.
 - **Flux** : colle l'adresse d'une chaîne YouTube (`youtube.com/@nom`, sans clé), d'une instance PeerTube, ou d'un flux RSS/Atom avec des vidéos (Vimeo, Dailymotion, blogs…).
 - **Connecteurs** : un petit fichier JSON qui branche n'importe quelle API ouverte. Voir [CONNECTORS.md](CONNECTORS.md).
 - TikTok, Instagram et Facebook n'ont pas de flux ouvert : ils ne peuvent pas être branchés.
+
+### Thèmes et formats
+
+Pour ajouter des thèmes et savoir quel identifiant (domaine PeerTube, fil Bluesky…) correspond à chaque plateforme : [THEMES.md](THEMES.md). Seraph lit les vidéos intégrées, les fichiers MP4 / WebM / MOV / OGV et le HLS (`.m3u8`).
 
 ### Publier une vidéo
 
@@ -55,7 +59,7 @@ Par défaut, YouTube marche **sans rien configurer** : Seraph cherche via une pa
 
 ### Ajouter une clé YouTube (gratuit, guidé)
 
-Touche **Connecter YouTube** (en haut du fil, ou Réglages, ou Flux et connexions). L'assistant ouvre pour toi chaque page de Google : te connecter, créer un projet « Seraph », activer YouTube Data API v3, créer une clé API. Puis **Coller ma clé** : Seraph lit le presse-papiers, vérifie la clé auprès de Google et active YouTube. Il existe le même assistant pour la clé facultative des résumés IA (Anthropic).
+Touche **Connecter YouTube** (en haut du fil, ou Réglages, ou Flux et connexions). L'assistant tient en **2 étapes** : activer l'API YouTube sur un seul écran Google, puis créer la clé. Il ouvre pour toi chaque page de Google : te connecter, créer un projet « Seraph », activer YouTube Data API v3, créer une clé API. Puis **Coller ma clé** : Seraph lit le presse-papiers, vérifie la clé auprès de Google et active YouTube. Il existe le même assistant pour la clé facultative des résumés IA (Anthropic).
 
 ## Filtres
 

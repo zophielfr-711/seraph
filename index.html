@@ -260,7 +260,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.35'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.36'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -343,6 +343,7 @@ const DEF = {
 let S = load();
 if ((S.ver || 0) < 2) { S.batchSize = 100; S.ver = 2; save(); } // anciennes versions : 20 vidéos -> 100
 if (S.sources.peertube === undefined) S.sources.peertube = true;
+if (S.sources.bluesky === undefined) S.sources.bluesky = true;
 delete S.sources.dailymotion;
 S.pool.videos = S.pool.videos.filter(v => v.src !== 'dm');
 function load() {
@@ -460,6 +461,47 @@ async function buildYouTubeOpen(progress) { // YouTube SANS clé : recherche via
   if (!vids.length && fails >= themes.length) throw new Error('YouTube sans clé indisponible pour l’instant (passerelles ouvertes hors service).');
   return vids;
 }
+const BSKY = 'https://public.api.bsky.app/xrpc/';
+async function bskyUri(x) { // accepte at://… ou https://bsky.app/profile/NOM/feed/CLÉ
+  x = (x || '').trim(); if (x.startsWith('at://')) return x;
+  const m = x.match(/bsky\.app\/profile\/([^/]+)\/feed\/([\w.-]+)/); if (!m) return '';
+  const did = m[1].startsWith('did:') ? m[1] : (await getJSON(BSKY + 'com.atproto.identity.resolveHandle?handle=' + encodeURIComponent(m[1]))).did;
+  return 'at://' + did + '/app.bsky.feed.generator/' + m[2];
+}
+async function buildBluesky(progress) { // fils thématiques publics ; la recherche de posts exige un compte, pas les fils
+  const out = [], seen = new Set();
+  for (const t of S.themes.filter(t => t.on && !t.sensitive)) {
+    progress?.(`Bluesky « ${t.name} »…`);
+    let uris = [];
+    try {
+      if (t.bsky) uris = [await bskyUri(t.bsky)].filter(Boolean);
+      else for (const q of new Set([t.name, t.q])) uris.push(...((await getJSON(BSKY + 'app.bsky.unspecced.getPopularFeedGenerators?limit=6&query=' + encodeURIComponent(q))).feeds || []).map(f => f.uri));
+    } catch (e) { continue; }
+    const lots = await Promise.all([...new Set(uris)].slice(0, 8).map(async uri => { // fils en parallèle
+      const posts = [];
+      for (let cur = '', n = 0; n < 2; n++) { // 2 pages de 50 posts : les vidéos sont rares dans un fil
+        let j; try { j = await getJSON(BSKY + 'app.bsky.feed.getFeed?limit=50&feed=' + encodeURIComponent(uri) + (cur ? '&cursor=' + encodeURIComponent(cur) : '')); } catch (e) { break; }
+        posts.push(...(j.feed || [])); cur = j.cursor; if (!cur) break;
+      }
+      return posts;
+    }));
+    for (const posts of lots) {
+      for (const { post: p } of posts) {
+        const e = p.embed, rec = p.record || {}; if (!e || e.$type !== 'app.bsky.embed.video#view' || !e.playlist) continue;
+        const id = 'bs' + hashId(p.cid || e.playlist); if (seen.has(id)) continue;
+        const langs = rec.langs || [], txt = rec.text || '';
+        if (langs.length ? !langs.some(l => l.startsWith('fr')) : (txt.match(FRW) || []).length < 2) continue;
+        if ((p.labels || []).length || (p.author?.labels || []).length) continue; // contenu signalé : écarté
+        if (tooOld(rec.createdAt)) continue;
+        const ch = p.author?.displayName || p.author?.handle || ''; if (clickbait(txt.slice(0, 120), ch, txt)) continue;
+        seen.add(id);
+        out.push({ q: qScore({ views: (p.likeCount || 0) * 25, likes: p.likeCount, aspect: e.aspectRatio ? e.aspectRatio.width / e.aspectRatio.height : 0, published: rec.createdAt, boost: ch }), src: 'file', dur: 30, id, url: e.playlist,
+          page: 'https://bsky.app/profile/' + p.author.handle + '/post/' + p.uri.split('/').pop(), title: txt.replace(/\s+/g, ' ').slice(0, 110) || 'Vidéo de @' + p.author.handle, channel: ch, channelId: 'bs:' + p.author.did, theme: t.name });
+      }
+    }
+  }
+  return out;
+}
 async function buildPeerTube(progress) {
   const out = [], seen = new Set();
   for (const t of S.themes.filter(t => t.on)) {
@@ -488,12 +530,13 @@ async function buildPool(progress) {
   if (S.feeds.some(f => f.on)) jobs.push(['fd', buildFeeds]);
   if (S.sources.dailymotion) jobs.push(['dm', buildDailymotion]);
   if (S.sources.odysee) jobs.push(['od', buildOdysee]);
+  if (S.sources.bluesky) jobs.push(['bs', buildBluesky]);
   if (S.connectors.some(c => c.on)) jobs.push(['cu', buildCustom]);
   if (!jobs.length) throw new Error('Active une source (YouTube demande une clé API).');
   FUN = { src: {}, drop: {} }; const by = {}, errs = [];
   for (const [k, fn] of jobs) { try { by[k] = shuffle(await fn(progress)); } catch (e) { errs.push(e.message); by[k] = []; } }
   for (const k of Object.keys(by)) FUN.src[k] = by[k].length;
-  const out = [], pattern = ['yt', 'pt', 'dm', 'od', 'fd', 'cu'];
+  const out = [], pattern = ['yt', 'pt', 'dm', 'od', 'bs', 'fd', 'cu'];
   while (Object.values(by).some(l => l.length)) for (const k of pattern) if (by[k]?.length) out.push(by[k].shift());
   if (!out.length) throw new Error(errs[0] || 'Aucune vidéo trouvée.');
   S.pool = { ts: Date.now(), videos: out };
@@ -502,7 +545,7 @@ async function buildPool(progress) {
   if (errs.length) toast('Source ignorée : ' + errs[0]);
   return out.length;
 }
-const vurl = v => v.src === 'pt' ? (v.url || v.embed) : v.src === 'file' ? v.url : 'https://www.youtube.com/shorts/' + v.id;
+const vurl = v => v.page ? v.page : v.src === 'pt' ? (v.url || v.embed) : v.src === 'file' ? v.url : 'https://www.youtube.com/shorts/' + v.id;
 function themeOk(name) { // règles horaires / d'humeur choisies par l'utilisateur sur un thème
   const t = S.themes.find(x => x.name === name), w = t?.when;
   if (!w) return true;
@@ -695,6 +738,28 @@ const PRE = new Map(), DIRECT = new Map();
 let preHost = null;
 const clearWarm = () => { warmTimers.forEach(clearTimeout); warmTimers = []; warm.forEach(w => w.remove()); warm = []; };
 const PT_Q = '?title=0&warningTitle=0&peertubeLink=0&p2p=0';
+// ---- lecture de fichiers : MP4, WebM, MOV, OGV et HLS (.m3u8). HLS : lecture native si possible, sinon hls.js (chargé seulement à ce moment, intégrité vérifiée)
+const HLS_URL = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js', HLS_SRI = 'sha384-9v3HcdYrO3D+OPDTjZ40RXocgE4GtXVCd3/mCS62JsM93JXgI1afJVuwjFvsu6ni';
+const FILE_RE = /\.(mp4|m4v|webm|mov|ogv|ogg|m3u8)(\?|$)/i, isHls = u => /\.m3u8(\?|$)/i.test(u);
+const MIME = { mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', ogv: 'video/ogg', ogg: 'video/ogg' };
+function playable(u) { // l'appareil sait-il lire ce format ? (HLS : toujours tenté, hls.js prend le relais)
+  const m = FILE_RE.exec(u || ''); if (!m) return false;
+  const e = m[1].toLowerCase(); if (e === 'm3u8') return true;
+  return document.createElement('video').canPlayType(MIME[e]) !== '';
+}
+let hlsP;
+const loadHls = () => hlsP ||= new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = HLS_URL; sc.integrity = HLS_SRI; sc.crossOrigin = 'anonymous'; sc.onload = () => ok(window.Hls); sc.onerror = () => { hlsP = null; ko(new Error('hls.js')); }; document.head.append(sc); });
+function mkVideo(url) {
+  const vid = h('video', { playsinline: '', preload: 'auto' }), fail = () => vid.dispatchEvent(new Event('error'));
+  if (isHls(url) && !vid.canPlayType('application/vnd.apple.mpegurl')) {
+    loadHls().then(Hls => {
+      if (!Hls?.isSupported()) return fail();
+      const hl = new Hls({ maxBufferLength: 8 }); hl.loadSource(url); hl.attachMedia(vid); vid._hls = hl;
+      hl.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) fail(); });
+    }).catch(fail);
+  } else vid.src = url;
+  return vid;
+}
 const canDirect = v => v.src === 'file' || (v.src === 'pt' && /\/videos\/embed\/[\w-]+/.test(v.embed || ''));
 function resolveDirect(v) { // adresse du fichier vidéo (PeerTube) : lecteur simple, préchargeable, démarrage quasi immédiat
   if (v.src === 'file') return Promise.resolve(v.url);
@@ -713,7 +778,7 @@ async function preloadDirect(v) {
   if (PRE.has(v.id) || navigator.connection?.saveData) return;
   const url = await resolveDirect(v); if (!url || PRE.has(v.id)) return;
   if (!preHost) { preHost = h('div', { 'aria-hidden': 'true', style: 'position:fixed;left:-9999px;top:0;width:2px;height:2px;overflow:hidden;pointer-events:none' }); document.body.append(preHost); }
-  const vid = h('video', { src: url, playsinline: '', preload: 'auto' }); vid.muted = true; vid.dataset.u = url;
+  const vid = mkVideo(url); vid.muted = true; vid.dataset.u = url;
   PRE.set(v.id, vid); preHost.append(vid); vid.load();
 }
 function warmNext(list, i) { // 2 vidéos suivantes préchargées pour de vrai (fichier), puis 1 seul lecteur chauffé pour les autres sources
@@ -750,10 +815,8 @@ async function testAnthropic(k) {
 const GUIDES = {
   yt: { title: 'Clé YouTube', re: KEY_RE, hint: 'elle commence par AIza', test: testKey, apply: k => { S.key = k; S.sources.youtube = true; }, ok: 'YouTube est prêt ✓', cur: () => S.key,
     steps: [
-      { t: 'Connecte-toi à Google', d: 'Avec le compte Google que tu utilises pour YouTube. Accepte les conditions si Google te les propose.', b: 'Ouvrir Google Cloud', u: 'https://console.cloud.google.com/' },
-      { t: 'Crée un projet', d: 'Appelle-le « Seraph », puis touche Créer. C’est gratuit, aucune carte bancaire.', b: 'Créer le projet', u: 'https://console.cloud.google.com/projectcreate' },
-      { t: 'Active YouTube', d: 'Sur la page qui s’ouvre, touche le bouton bleu Activer (ou Enable).', b: 'Ouvrir YouTube Data API', u: 'https://console.cloud.google.com/apis/library/youtube.googleapis.com' },
-      { t: 'Crée ta clé', d: 'Touche « Créer des identifiants », puis « Clé API ». Quand la clé apparaît, touche l’icône pour la copier.', b: 'Ouvrir les identifiants', u: 'https://console.cloud.google.com/apis/credentials' }] },
+      { t: 'Active YouTube', d: 'Connecte-toi à Google. Un seul écran : choisis ou crée un projet (le nom n’a pas d’importance, c’est gratuit, sans carte bancaire), puis touche le bouton bleu Activer.', b: 'Activer YouTube Data API', u: 'https://console.cloud.google.com/flows/enableapi?apiid=youtube.googleapis.com' },
+      { t: 'Crée ta clé', d: 'Touche « Créer des identifiants », puis « Clé API ». Quand la clé apparaît, touche l’icône pour la copier. Reviens ici : je la lis toute seule.', b: 'Ouvrir les identifiants', u: 'https://console.cloud.google.com/apis/credentials' }] },
   ai: { title: 'Clé pour les résumés IA', re: /sk-ant-[A-Za-z0-9_-]{20,}/, hint: 'elle commence par sk-ant-', test: testAnthropic, apply: k => { S.aiKey = k; }, ok: 'Résumés IA prêts ✓', cur: () => S.aiKey,
     steps: [
       { t: 'Connecte-toi à Anthropic', d: 'Crée un compte ou connecte-toi à la console.', b: 'Ouvrir la console', u: 'https://console.anthropic.com/' },
@@ -881,11 +944,15 @@ function themeEditor(t, after) {
   const w = Object.assign({ from: '', to: '', days: [], mood: 'any' }, t.when || {});
   const from = h('input', { type: 'time', value: w.from }), to = h('input', { type: 'time', value: w.to });
   const name = h('input', { type: 'text', value: t.name, maxLength: 30 });
+  const host = h('input', { type: 'text', value: (t.host || '').replace(/^https:\/\//, ''), placeholder: 'ex. peertube.fr (facultatif)', autocapitalize: 'off', spellcheck: 'false' });
+  const bsky = h('input', { type: 'text', value: t.bsky || '', placeholder: 'https://bsky.app/profile/…/feed/… (facultatif)', autocapitalize: 'off', spellcheck: 'false' });
   const days = new Set(w.days);
   const dayBtns = DAYS.map((l, i) => h('button', { class: 'chip' + (days.has(i) ? ' on' : ''), type: 'button', onclick: e => { days.has(i) ? days.delete(i) : days.add(i); e.currentTarget.classList.toggle('on', days.has(i)); } }, l));
   const mood = h('select', {}, ...[['any', 'Quand je veux'], ['calm', 'Quand je prends mon temps (je regarde longtemps)'], ['fast', 'Quand je zappe vite']].map(([v, l]) => h('option', { value: v, selected: w.mood === v }, l)));
   const M = modal([h('h2', { style: 'margin:0 0 4px' }, t.name), h('p', { class: 'small', style: 'margin:0 0 10px' }, 'Propose ce thème seulement dans certains moments. Laisse vide pour « tout le temps ».'),
     t.custom ? h('div', {}, h('label', { class: 'f' }, 'Nom'), name) : '',
+    h('label', { class: 'f' }, 'Domaine PeerTube de ce thème'), host, h('label', { class: 'f' }, 'Fil Bluesky de ce thème'), bsky,
+    h('div', { class: 'small', style: 'margin:4px 0 8px' }, 'Voir THEMES.md : sans rien ici, Seraph cherche tout seul.'),
     h('label', { class: 'f' }, 'Entre'), h('div', { class: 'row', style: 'flex-wrap:nowrap' }, from, h('span', { class: 'small' }, 'et'), to),
     h('div', { class: 'small', style: 'margin-top:4px' }, 'Exemple : avant 8 h, mets 00:00 → 08:00.'),
     h('label', { class: 'f' }, 'Jours (aucun = tous)'), h('div', { class: 'sugg' }, ...dayBtns),
@@ -899,6 +966,11 @@ function themeEditor(t, after) {
         const nw = { from: from.value, to: to.value, days: [...days].sort(), mood: mood.value };
         if (nw.from || nw.days.length || nw.mood !== 'any') t.when = nw; else delete t.when;
         const n = name.value.trim(); if (t.custom && n) t.name = n;
+        let hv = host.value.trim().replace(/\/+$/, ''); if (hv && !/^https?:\/\//i.test(hv)) hv = 'https://' + hv;
+        if (hv && !/^https:\/\/[^\s/]+\.[^\s/]+$/.test(hv)) return toast('Domaine invalide : ex. peertube.fr');
+        if (hv) t.host = hv; else delete t.host;
+        const bv = bsky.value.trim(); if (bv && !/^at:\/\/|bsky\.app\/profile\/[^/]+\/feed\//.test(bv)) return toast('Fil Bluesky invalide : colle l’adresse bsky.app/profile/…/feed/…');
+        if (bv) t.bsky = bv; else delete t.bsky;
         save(); touchPool(); M.close(); toast('Réglage enregistré ✓'); after?.();
       } }, 'Enregistrer'))]);
 }
@@ -1117,7 +1189,7 @@ function feedView() {
     };
     const mountDirect = url => {
       let vid = PRE.get(v.id); PRE.delete(v.id);
-      if (!vid) vid = h('video', { src: url, playsinline: '', preload: 'auto' });
+      if (!vid) vid = mkVideo(url);
       vid.muted = false; vid.loop = !S.detox; slotEl.replaceChildren(vid);
       const ready = armLoader(slotEl, 4500); let fell = false;
       vid.addEventListener('playing', () => { ready(); recordPerf(v, performance.now() - t0); }, { once: true });
@@ -1272,7 +1344,7 @@ function videoFromEntry(e, f) {
   if (m) return { ...base, src: 'pt', id: 'vm' + m[1], embed: 'https://player.vimeo.com/video/' + m[1] };
   m = link.match(/dailymotion\.com\/video\/([\w]+)/);
   if (m) return { ...base, src: 'pt', id: 'dm' + m[1], embed: 'https://www.dailymotion.com/embed/video/' + m[1] };
-  const enc = [...e.getElementsByTagName('enclosure'), ...e.getElementsByTagName('media:content')].find(x => /^https:\/\//.test(x.getAttribute('url') || '') && (/video/.test(x.getAttribute('type') || x.getAttribute('medium') || '') || /\.(mp4|webm|m4v)(\?|$)/i.test(x.getAttribute('url'))));
+  const enc = [...e.getElementsByTagName('enclosure'), ...e.getElementsByTagName('media:content')].find(x => /^https:\/\//.test(x.getAttribute('url') || '') && (/video/.test(x.getAttribute('type') || x.getAttribute('medium') || '') || FILE_RE.test(x.getAttribute('url')) && playable(x.getAttribute('url'))));
   if (enc) return { ...base, src: 'file', id: 'f' + hashId(enc.getAttribute('url')), url: enc.getAttribute('url') };
   return null;
 }
@@ -1370,7 +1442,7 @@ function sourcesView() {
   wrap.append(h('div', { class: 'row sp' }, h('h1', {}, 'Flux et connexions'), h('button', { class: 'btn ghost', onclick: () => go('explore') }, ico('back'), 'Retour')),
     h('p', { class: 'sub' }, 'Branche Seraph sur d’autres applications : leurs vidéos arrivent dans ton fil.'),
     h('h2', {}, 'Plateformes'), h('div', { class: 'card-box' },
-      ...[['youtube', 'YouTube', 'Le plus de choix (clé gratuite, voir plus bas).'], ['peertube', 'PeerTube', 'Vidéos libres en français, sans clé.'], ['dailymotion', 'Dailymotion', 'Sans clé, en français.'], ['odysee', 'Odysee', 'Sans clé, vidéos indépendantes.']].map(([k, n, d]) =>
+      ...[['youtube', 'YouTube', 'Le plus de choix (clé gratuite, voir plus bas).'], ['peertube', 'PeerTube', 'Vidéos libres en français, sans clé.'], ['dailymotion', 'Dailymotion', 'Sans clé, en français.'], ['odysee', 'Odysee', 'Sans clé, vidéos indépendantes.'], ['bluesky', 'Bluesky', 'Sans clé, fils thématiques (peu de vidéos en français).']].map(([k, n, d]) =>
         h('label', { class: 'switch', style: 'margin:10px 0' }, h('input', { type: 'checkbox', checked: !!S.sources[k], onchange: e => { S.sources[k] = e.target.checked; save(); touchPool(); } }), h('div', {}, h('b', {}, n), h('div', { class: 'small' }, d))))),
     h('h2', {}, 'Mes connecteurs'), connectors,
     h('button', { class: 'btn ghost', style: 'margin:6px 0 14px', onclick: () => connectorDialog(redraw) }, ico('plus'), 'Ajouter un connecteur (JSON)'),
@@ -1439,7 +1511,7 @@ async function queryConnector(c, q) {
     const d = +dig(it, c.map.duration) || 0, ch = String(dig(it, c.map.channel) || c.name);
     const base = { id: 'c' + c.id + id, title: String(dig(it, c.map.title) || ''), channel: ch, channelId: 'c:' + c.id + ':' + ch, dur: d || 30 };
     if (!id || !base.title || (d && (d > S.maxSec || d < 8))) return null;
-    if (/^https:\/\//.test(file || '')) return { ...base, src: 'file', url: file };
+    if (/^https:\/\//.test(file || '') && (playable(file) || !FILE_RE.test(file))) return { ...base, src: 'file', url: file };
     if (/^https:\/\//.test(emb)) return { ...base, src: 'pt', embed: emb, url: emb };
     return null;
   }).filter(Boolean);
