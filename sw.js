@@ -1,5 +1,5 @@
 // Réseau d'abord : si tu es en ligne, tu as toujours la dernière version. Hors ligne : copie en cache.
-const CACHE = 'seraph-v1';
+const CACHE = 'seraph-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); });
 self.addEventListener('activate', e => {

@@ -5,61 +5,100 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Seraph</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b0d10">
+<meta name="theme-color" content="#eceee4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101813" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <style>
+:root{
+  --bg:#eceee4;--bg2:#e2e7d8;--surface:#f6f6ef;--surface2:#ebede2;--ink:#22302a;--muted:#66746b;
+  --line:#d5dacb;--accent:#4d7a58;--accent-soft:#dbe8d6;--accent-ink:#f6faf3;
+  --warn-bg:#f3e8cc;--warn-line:#dcc486;--warn-ink:#6d5518;--err:#a4453a;
+  --shadow:0 1px 2px rgba(34,48,42,.06),0 8px 24px rgba(34,48,42,.06);
+  --r:22px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#101813;--bg2:#16211a;--surface:#18231c;--surface2:#1f2d24;--ink:#e4eadf;--muted:#8b9d90;
+  --line:#2a3a2f;--accent:#a3c9a1;--accent-soft:#263a2c;--accent-ink:#0f1a13;
+  --warn-bg:#2b2612;--warn-line:#5b4d1f;--warn-ink:#e3cf8f;--err:#e59a8d;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.25);
+  color-scheme:dark;
+}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#0b0d10;color:#e8eaed;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+body{background:
+  radial-gradient(60vmax 40vmax at 90% -10%,var(--bg2),transparent 70%),
+  radial-gradient(50vmax 40vmax at -10% 110%,var(--bg2),transparent 70%),var(--bg)}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #root{min-height:100dvh}
-.page{max-width:560px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 20px 40px}
-h1{font-size:28px;margin:8px 0 2px}
-h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:#8a94a0;margin:28px 0 10px}
-.sub{color:#8a94a0;margin:0 0 18px}
-.card-box{background:#151a20;border:1px solid #232a33;border-radius:14px;padding:14px 16px;margin:12px 0}
-.warn{border-color:#7a5a1a;background:#241d0e;color:#f0d28a}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{padding:8px 14px;border-radius:999px;background:#1b222a;border:1px solid #2a323c;color:#aeb7c2}
-.chip.on{background:#0f3d3a;border-color:#1fb5a8;color:#9ff3ea}
-.btn{padding:13px 20px;border-radius:12px;background:#1fb5a8;color:#04201d;font-weight:700}
-.btn.big{display:block;width:100%;font-size:18px;padding:16px;margin-top:18px}
-.btn.ghost{background:#1b222a;color:#e8eaed;font-weight:500}
-.btn[disabled]{opacity:.45}
+.page{max-width:540px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 20px 56px}
+.brand{display:flex;align-items:center;gap:12px;margin:6px 0 4px}
+.brand .mark{width:44px;height:44px;border-radius:16px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+h1{font-size:30px;font-weight:600;letter-spacing:.02em;margin:0}
+h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:32px 0 12px}
+.sub{color:var(--muted);margin:0 0 20px}
+.ico{display:inline-flex;vertical-align:middle}
+.ico svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.card-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin:14px 0;box-shadow:var(--shadow)}
+.card-box.accent{background:var(--accent-soft);border-color:transparent}
+.warn{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn-ink);box-shadow:none}
+.chips{display:flex;flex-wrap:wrap;gap:9px}
+.chip{padding:9px 16px;border-radius:999px;background:transparent;border:1.5px solid var(--line);color:var(--muted);transition:background .2s,border-color .2s,color .2s}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:16px;background:var(--accent);color:var(--accent-ink);font-weight:600;transition:transform .15s,opacity .2s}
+.btn:active{transform:scale(.98)}
+.btn.big{display:flex;width:100%;font-size:17px;padding:17px;margin-top:22px;border-radius:20px}
+.btn.ghost{background:var(--surface2);color:var(--ink);font-weight:500}
+.btn[disabled]{opacity:.45;cursor:default}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .row.sp{justify-content:space-between}
-label.f{display:block;margin:12px 0 4px;color:#aeb7c2;font-size:14px}
-input[type=text],input[type=password],input[type=number],textarea{width:100%;padding:10px 12px;border-radius:10px;background:#0f1318;border:1px solid #2a323c}
-textarea{min-height:80px}
-a{color:#7fe3d8}
-.small{font-size:13px;color:#8a94a0}
-.err{color:#ff8a80}
+label.f{display:block;margin:14px 0 6px;color:var(--muted);font-size:14px}
+input[type=text],input[type=password],input[type=number],textarea{width:100%;padding:12px 14px;border-radius:14px;background:var(--surface);border:1.5px solid var(--line)}
+textarea{min-height:84px}
+a{color:var(--accent)}
+.small{font-size:13px;color:var(--muted)}
+.err{color:var(--err)}
+.bar{height:6px;border-radius:99px;background:var(--surface2);overflow:hidden;margin:12px 0 8px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .4s}
+.switch{display:flex;gap:14px;align-items:flex-start;cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;margin:2px 0 0;transition:background .2s;cursor:pointer}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{transform:translateX(18px)}
+.switch b{display:block;font-weight:600}
 /* feed */
-.feed{height:100dvh;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.feed{height:100dvh;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;background:#0d130f}
 .feed::-webkit-scrollbar{display:none}
-.card{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:grid;place-items:center;background:#000}
+.card{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:grid;place-items:center;background:#0d130f}
 .stage{position:relative;height:100dvh;width:min(100vw,calc(100dvh*9/16));background:#000;overflow:hidden}
 .slot,.slot iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .tap{position:absolute;inset:0;z-index:2;touch-action:pan-y}
 .tap.edge{width:24%}.tap.edge.l{right:auto}.tap.edge.r{left:auto}
 .feed.detox .stage{filter:grayscale(1)}
-.info{position:absolute;left:0;right:70px;bottom:0;z-index:3;padding:60px 16px max(22px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.75));pointer-events:none}
-.info b{display:block;font-size:15px}
-.info span{font-size:13px;color:#c5ccd4}
-.side{position:absolute;right:10px;bottom:max(90px,calc(env(safe-area-inset-bottom) + 80px));z-index:4;display:flex;flex-direction:column;gap:16px}
-.side button{width:50px;height:50px;border-radius:50%;background:rgba(20,24,30,.75);font-size:22px}
-.side button.done{background:#1fb5a8}
-.top{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:max(10px,env(safe-area-inset-top)) 12px 10px;pointer-events:none}
-.top>*{pointer-events:auto;background:rgba(20,24,30,.75);border-radius:999px;padding:7px 14px;font-size:14px}
-.lock{padding:30px 24px;text-align:center;max-width:420px}
-.lock .big{font-size:56px;font-variant-numeric:tabular-nums;font-weight:700;margin:10px 0}
-.lock .idea{margin:18px 0;padding:14px;border-radius:12px;background:#151a20;color:#cfd6de}
-.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#e8eaed;color:#0b0d10;padding:10px 18px;border-radius:999px;z-index:50;font-size:14px}
-.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #232a33}
-.x{background:#1b222a;border-radius:8px;padding:4px 10px}
+.info{position:absolute;left:0;right:76px;bottom:0;z-index:3;padding:70px 18px max(24px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(8,14,10,.82));pointer-events:none;color:#eef3ea}
+.info b{display:block;font-size:15px;font-weight:600}
+.info span{font-size:13px;color:#b9c7bb}
+.side{position:absolute;right:12px;bottom:max(96px,calc(env(safe-area-inset-bottom) + 86px));z-index:4;display:flex;flex-direction:column;gap:14px}
+.side button{width:50px;height:50px;border-radius:50%;background:rgba(18,28,21,.72);color:#eef3ea;font-size:20px;display:grid;place-items:center;backdrop-filter:blur(8px)}
+.side button.done{background:#a3c9a1;color:#0f1a13}
+.top{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:max(12px,env(safe-area-inset-top)) 14px 10px;pointer-events:none}
+.top>*{pointer-events:auto;background:rgba(18,28,21,.72);color:#eef3ea;border-radius:999px;padding:8px 16px;font-size:14px;backdrop-filter:blur(8px)}
+/* pause */
+.lock{padding:20px 12px 8px;text-align:center}
+.lock .breath{width:168px;height:168px;margin:18px auto 14px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,var(--accent-soft),transparent 72%);animation:breathe 8s ease-in-out infinite}
+.lock .count{font-size:38px;font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:.02em}
+.lock .idea{margin:18px 0;padding:16px 18px;border-radius:18px;background:var(--surface2);color:var(--ink)}
+@keyframes breathe{0%,100%{transform:scale(.82);opacity:.7}50%{transform:scale(1.05);opacity:1}}
+@media (prefers-reduced-motion:reduce){.lock .breath{animation:none}.chip,.btn,.bar i{transition:none}}
+.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:999px;z-index:50;font-size:14px;box-shadow:var(--shadow)}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.x{background:var(--surface2);border-radius:10px;padding:6px 10px;display:inline-grid;place-items:center}
+.empty{text-align:center;color:var(--muted);padding:28px 8px}
 </style>
 </head>
 <body>
@@ -68,7 +107,19 @@ a{color:#7fe3d8}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-18.2'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.1'; // à changer à chaque nouvelle version
+const REPO = 'zophielfr-711/seraph';
+const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const ICONS = {
+  leaf: '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14"/><path d="M5 19c2-5 5-8 9-10"/>',
+  sprout: '<path d="M12 20v-8"/><path d="M12 12c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 14c0-3-2-5-6-5 0 3 2 5 6 5z"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>',
+  down: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  moon: '<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>'
+};
+function ico(n) { const e = document.createElement('span'); e.className = 'ico'; e.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[n] + '</svg>'; return e; }
 const FAST = new URLSearchParams(location.search).has('fast'); // test: heures -> secondes
 const UNIT = FAST ? 1000 : 3600000;
 function h(tag, props, ...kids) {
@@ -252,16 +303,27 @@ function loadYT() {
 function killPlayer() { try { player?.destroy(); } catch {} player = null; }
 
 // ---------- mises à jour ----------
-let latestVersion = null;
+// Site web : on compare la VERSION du fichier en ligne. Appli Android (APK) : on compare avec la dernière Release GitHub.
+let latestVersion = null, apkUrl = null;
+const vnum = v => String(v).replace(/^v/i, '').split(/[.\-]/).map(x => parseInt(x, 10) || 0);
+function newer(a, b) { const x = vnum(a), y = vnum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; }
 async function checkUpdate() {
   try {
-    const r = await fetch('index.html?_=' + Date.now(), { cache: 'no-store' });
-    const m = /const VERSION = '([^']+)'/.exec(await r.text());
-    latestVersion = m ? m[1] : null;
+    if (IS_APK) {
+      const r = await fetch('https://api.github.com/repos/' + REPO + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+      const j = await r.json();
+      const a = (j.assets || []).find(x => /\.apk$/i.test(x.name));
+      latestVersion = j.tag_name ? j.tag_name.replace(/^v/i, '') : null;
+      apkUrl = a ? a.browser_download_url : j.html_url;
+    } else {
+      const r = await fetch('index.html?_=' + Date.now(), { cache: 'no-store' });
+      const m = /const VERSION = '([^']+)'/.exec(await r.text());
+      latestVersion = m ? m[1] : null;
+    }
   } catch { /* hors ligne */ }
-  return !!latestVersion && latestVersion !== VERSION;
+  return updateReady();
 }
-const updateReady = () => !!latestVersion && latestVersion !== VERSION;
+const updateReady = () => !!latestVersion && newer(latestVersion, VERSION);
 
 // ---------- views ----------
 let timers = [];
@@ -275,15 +337,14 @@ function show(view) {
 function lockView(onDone) {
   const until = lockedUntil();
   const ideas = ['Bois un verre d’eau et regarde par la fenêtre.', 'Marche 10 minutes sans écouteurs.', 'Note une idée qui t’a marqué dans les vidéos.', 'Étire-toi 2 minutes.', 'Appelle quelqu’un à qui tu penses.', 'Ne fais rien pendant 5 minutes. Vraiment rien.'];
-  const cd = h('div', { class: 'big' });
+  const cd = h('div', { class: 'count' });
   const btn = h('button', { class: 'btn big', disabled: true }, 'Nouvelle série');
   const box = h('div', { class: 'lock' },
-    h('div', { style: 'font-size:44px' }, '🌿'),
     h('h1', {}, 'Pause'),
     h('p', { class: 'sub' }, `${lastSeriesToday() ? 'Dernière série du jour terminée. Retour demain matin dans :' : `Série ${S.use.batch + 1} terminée (${BS()} vidéos). Prochaine série dans :`}`),
-    cd,
+    h('div', { class: 'breath' }, cd),
     h('div', { class: 'idea' }, ideas[Math.random() * ideas.length | 0]),
-    S.saved.length ? h('button', { class: 'btn ghost', onclick: () => show(savedView) }, `💡 Revoir ce que j’ai appris (${S.saved.length})`) : null,
+    S.saved.length ? h('button', { class: 'btn ghost', onclick: () => show(savedView) }, ico('sprout'), `Revoir ce que j’ai appris (${S.saved.length})`) : null,
     btn);
   const tick = () => {
     const l = lockedUntil();
@@ -297,18 +358,22 @@ function lockView(onDone) {
 function homeView() {
   const wrap = h('div', { class: 'page' });
   const lock = lockedUntil();
-  wrap.append(h('h1', {}, 'Seraph'), h('p', { class: 'sub' }, 'Des shorts en français, sur les thèmes que tu choisis. Des pauses de plus en plus longues.'));
-  if (updateReady()) wrap.append(h('div', { class: 'card-box', style: 'border-color:#1fb5a8' }, h('div', {}, '✨ Nouvelle version disponible'), h('button', { class: 'btn', style: 'margin-top:10px', onclick: () => location.reload() }, 'Mettre à jour')));
+  wrap.append(h('div', { class: 'brand' }, h('div', { class: 'mark' }, ico('leaf')), h('h1', {}, 'Seraph')),
+    h('p', { class: 'sub' }, 'Des shorts en français, sur les thèmes que tu choisis. Des pauses de plus en plus longues.'));
+  if (updateReady()) wrap.append(h('div', { class: 'card-box accent' }, h('b', {}, 'Nouvelle version disponible'), h('div', { class: 'small' }, `Version ${latestVersion} (tu as la ${VERSION}).`),
+    IS_APK ? h('a', { class: 'btn', style: 'margin-top:12px;text-decoration:none', href: apkUrl || 'https://github.com/' + REPO + '/releases/latest', target: '_blank', rel: 'noopener' }, ico('down'), 'Télécharger l’APK')
+           : h('button', { class: 'btn', style: 'margin-top:12px', onclick: () => location.reload() }, 'Mettre à jour')));
   if (location.protocol === 'file:') wrap.append(h('div', { class: 'card-box warn' }, 'Cette page est ouverte comme un fichier : YouTube refusera de lire les vidéos. Lance-la via un petit serveur ou un hébergement (voir LISEZMOI.md).'));
   if (S.sources.youtube && !S.key) wrap.append(h('div', { class: 'card-box warn' }, 'YouTube est ignoré tant que tu n’as pas collé une clé API dans les réglages (gratuit). Dailymotion marche sans clé.'));
   if (lock) { wrap.append(h('div', { class: 'card-box' }, lockView(() => show(homeView)))); }
   const hrs = pauseHours();
   wrap.append(h('div', { class: 'card-box' },
     h('div', { class: 'row sp' }, h('b', {}, `Série ${S.use.batch + 1}`), h('span', {}, `${Math.min(S.use.shown, BS())} / ${BS()} vues`)),
+    h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, S.use.shown / BS() * 100)}%` })),
     h('div', { class: 'small' }, `Ensuite : pause de ${hrs} h. Les pauses grandissent : ${SCHED().join(" h → ")} h.`)));
   const detox = h('input', { type: 'checkbox', checked: S.detox, onchange: e => { S.detox = e.target.checked; save(); show(homeView); } });
-  wrap.append(h('label', { class: 'card-box', style: 'display:block' }, detox, ' 🌿 Mode détox',
-    h('div', { class: 'small' }, '10 vidéos par série, pauses de 2 h, 4 h puis 8 h, 3 séries max par jour, noir et blanc, pas de lecture en boucle.')));
+  wrap.append(h('label', { class: 'card-box switch' }, detox, h('div', {}, h('b', {}, 'Mode détox'),
+    h('div', { class: 'small' }, '10 vidéos par série, pauses de 2 h, 4 h puis 8 h, 3 séries max par jour, noir et blanc, pas de lecture en boucle.'))));
   wrap.append(h('h2', {}, 'Sources'));
   const srcs = h('div', { class: 'chips' });
   [['youtube', 'YouTube'], ['dailymotion', 'Dailymotion']].forEach(([k, n]) =>
@@ -341,8 +406,8 @@ function homeView() {
   } }, lock ? 'Pause en cours…' : S.use.shown ? 'Reprendre' : 'Commencer');
   wrap.append(go);
   wrap.append(h('div', { class: 'row sp', style: 'margin-top:22px' },
-    h('button', { class: 'btn ghost', onclick: () => show(settingsView) }, '⚙️ Réglages'),
-    h('button', { class: 'btn ghost', onclick: () => show(savedView) }, `💡 Appris (${S.saved.length})`)));
+    h('button', { class: 'btn ghost', onclick: () => show(settingsView) }, ico('gear'), 'Réglages'),
+    h('button', { class: 'btn ghost', onclick: () => show(savedView) }, ico('sprout'), `Appris (${S.saved.length})`)));
   return wrap;
 }
 
@@ -361,11 +426,11 @@ function feedView() {
     const learned = h('button', { title: 'J’ai appris un truc', onclick: e => {
       if (!S.saved.some(s => s.id === v.id)) { S.saved.unshift({ id: v.id, title: v.title, channel: v.channel, url: vurl(v) }); save(); }
       e.currentTarget.classList.add('done'); toast('Gardé dans « Appris »');
-    } }, '💡');
+    } }, ico('sprout'));
     const nope = h('button', { title: 'Pas pour moi (bloque la chaîne)', onclick: () => {
       S.channelsBlocked.push(v.channelId); save(); toast('Chaîne bloquée');
       cards[i].nextElementSibling?.scrollIntoView({ behavior: 'smooth' });
-    } }, '✕');
+    } }, ico('close'));
     const tapYT = () => { try { player?.getPlayerState() === 1 ? player.pauseVideo() : player?.playVideo(); } catch {} };
     const layers = v.src === 'dm' ? [h('div', { class: 'tap edge l' }), h('div', { class: 'tap edge r' })] : [h('div', { class: 'tap', onclick: tapYT })];
     const body = slot;
@@ -375,7 +440,7 @@ function feedView() {
   const end = h('section', { class: 'card', 'data-i': list.length, 'data-end': '1' });
   cards.push(end);
   feed.append(...cards);
-  const top = h('div', { class: 'top' }, h('button', { onclick: () => show(homeView), style: 'color:inherit' }, '←'), counter);
+  const top = h('div', { class: 'top' }, h('button', { onclick: () => show(homeView), 'aria-label': 'Retour' }, ico('back')), counter);
   const counted = new Set();
   let cur = -1;
   const io = new IntersectionObserver(es => {
@@ -387,7 +452,7 @@ function feedView() {
     cards.forEach(c => c.querySelector('.slot')?.replaceChildren());
     if (i >= list.length) { // fin de série
       const tooFew = lockedUntil() === 0 && S.use.shown < BS();
-      if (tooFew) { end.replaceChildren(h('div', { class: 'lock' }, h('div', { style: 'font-size:44px' }, '📭'), h('h1', {}, 'Plus de vidéos'), h('p', { class: 'sub' }, 'Ta sélection est épuisée. Actualise-la depuis l’accueil ou ajoute des thèmes.'), h('button', { class: 'btn big', onclick: () => show(homeView) }, 'Accueil'))); }
+      if (tooFew) { end.replaceChildren(h('div', { class: 'lock' }, h('h1', {}, 'Plus de vidéos'), h('p', { class: 'sub' }, 'Ta sélection est épuisée. Actualise-la depuis l’accueil ou ajoute des thèmes.'), h('button', { class: 'btn big', onclick: () => show(homeView) }, 'Accueil'))); }
       else { startLock(); end.replaceChildren(lockView(() => show(homeView))); }
       return;
     }
@@ -418,11 +483,11 @@ function feedView() {
 }
 
 function savedView() {
-  const wrap = h('div', { class: 'page' }, h('div', { class: 'row sp' }, h('h1', {}, '💡 Appris'), h('button', { class: 'btn ghost', onclick: () => show(homeView) }, 'Retour')));
-  if (!S.saved.length) wrap.append(h('p', { class: 'sub' }, 'Rien pour l’instant. Appuie sur 💡 quand une vidéo t’apprend vraiment quelque chose.'));
+  const wrap = h('div', { class: 'page' }, h('div', { class: 'row sp' }, h('h1', {}, 'Appris'), h('button', { class: 'btn ghost', onclick: () => show(homeView) }, ico('back'), 'Retour')));
+  if (!S.saved.length) wrap.append(h('p', { class: 'empty' }, 'Rien pour l’instant. Touche la petite pousse quand une vidéo t’apprend vraiment quelque chose.'));
   S.saved.forEach((s, i) => wrap.append(h('div', { class: 'item' },
     h('div', {}, h('a', { href: s.url || ('https://www.youtube.com/shorts/' + s.id), target: '_blank', rel: 'noopener' }, s.title), h('div', { class: 'small' }, s.channel)),
-    h('button', { class: 'x', onclick: () => { S.saved.splice(i, 1); save(); show(savedView); } }, '✕'))));
+    h('button', { class: 'x', 'aria-label': 'Retirer', onclick: () => { S.saved.splice(i, 1); save(); show(savedView); } }, ico('close')))));
   return wrap;
 }
 
@@ -440,13 +505,13 @@ function settingsView() {
       h('input', { type: 'checkbox', checked: t.on, onchange: e => t.on = e.target.checked }),
       h('input', { type: 'text', value: t.name, style: 'max-width:110px', oninput: e => t.name = e.target.value }),
       h('input', { type: 'text', value: t.q, oninput: e => t.q = e.target.value }),
-      h('button', { class: 'x', onclick: () => { draft.splice(i, 1); drawThemes(); } }, '✕'))));
+      h('button', { class: 'x', 'aria-label': 'Retirer', onclick: () => { draft.splice(i, 1); drawThemes(); } }, ico('close')))));
   };
   drawThemes();
   const blocked = h('div', { class: 'small' }, S.channelsBlocked.length ? `${S.channelsBlocked.length} chaîne(s) bloquée(s). ` : 'Aucune chaîne bloquée. ',
     S.channelsBlocked.length ? h('a', { href: '#', onclick: e => { e.preventDefault(); S.channelsBlocked = []; save(); show(settingsView); } }, 'Tout débloquer') : null);
   const wrap = h('div', { class: 'page' },
-    h('div', { class: 'row sp' }, h('h1', {}, 'Réglages'), h('button', { class: 'btn ghost', onclick: () => show(homeView) }, 'Annuler')),
+    h('div', { class: 'row sp' }, h('h1', {}, 'Réglages'), h('button', { class: 'btn ghost', onclick: () => show(homeView) }, ico('back'), 'Annuler')),
     h('label', { class: 'f' }, 'Clé API YouTube (YouTube Data API v3)'), key,
     h('div', { class: 'small' }, 'Reste dans ton navigateur uniquement. Crée-la sur console.cloud.google.com, restreins-la à l’API YouTube Data v3.'),
     h('label', { class: 'f' }, h('span', {}, adult, ' Contenu adulte (désactive le filtre SafeSearch)')),
@@ -455,7 +520,7 @@ function settingsView() {
     h('label', { class: 'f' }, 'Pauses en heures après la série 1, 2, 3… (la dernière valeur se répète)'), sched,
     h('div', { class: 'small' }, 'Ex. « 1, 2, 3, 4, 6 » : 20 vidéos, 1 h de pause, 20 vidéos, 2 h de pause, etc. Remise à zéro chaque jour à 5 h.'),
     h('h2', {}, 'Application'),
-    h('div', { class: 'small' }, 'Version ' + VERSION),
+    h('div', { class: 'small' }, 'Version ' + VERSION + (IS_APK ? ' (appli Android)' : '')),
     h('button', { class: 'btn ghost', style: 'margin-top:8px', onclick: async e => {
       e.currentTarget.disabled = true;
       if (await checkUpdate()) { toast('Nouvelle version trouvée'); show(homeView); } else { toast('Tu as la dernière version'); e.currentTarget.disabled = false; }

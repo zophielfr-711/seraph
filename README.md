@@ -35,6 +35,10 @@ Français uniquement, 90 secondes maximum, minimum de vues, liste de mots exclus
 
 Ouvre le site dans Chrome (Android) ou Safari (iPhone), puis menu → **Ajouter à l’écran d’accueil** / **Installer l’application**. L’appli se met à jour toute seule : quand une nouvelle version existe, un message apparaît sur l’accueil, et **Réglages → Vérifier les mises à jour** force la vérification.
 
+### Appli Android
+
+Télécharge `Seraph.apk` dans les [Releases](https://github.com/zophielfr-711/seraph/releases/latest) et installe-le. Ensuite l'appli te propose elle-même les nouvelles versions. Détails pour la construire : [APK.md](APK.md).
+
 ## Tester les pauses
 
 Ajoute `?fast` à l'adresse : une « heure » dure alors une seconde.

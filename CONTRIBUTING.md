@@ -22,4 +22,4 @@ Merci de vouloir aider. Quelques règles pour garder le projet simple.
 
 ## Nouvelle version
 
-Quand tu changes `index.html`, change aussi la ligne `const VERSION = '...'` en haut du script. C'est ce qui déclenche le message « Nouvelle version disponible » chez les utilisateurs.
+Quand tu changes `index.html`, change aussi la ligne `const VERSION = '...'` en haut du script. C'est ce qui déclenche le message « Nouvelle version disponible » chez les utilisateurs. Pour l'appli Android, pousse aussi un tag `v…` (voir [APK.md](APK.md)).
