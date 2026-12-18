@@ -5,132 +5,159 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Seraph</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#fff4dc" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a0a0d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{
-  --bg:#fff4dc;--surface:#ffffff;--surface2:#ffe9bd;--ink:#17130a;--muted:#6b624c;
-  --line:#17130a;--bw:2px;--cta-bg:#17130a;--cta-ink:#ffd23f;--hard:#ff8fa3;
-  --c1:#ffd23f;--c2:#7be0a6;--c3:#ff8fa3;--c4:#b9a7ff;--c5:#8fd3ff;--on-c:#17130a;
-  --warn-bg:#ffe27a;--warn-line:#17130a;--warn-ink:#17130a;--err:#c0183a;
-  --accent:#17130a;--accent-soft:#ffd23f;--accent-ink:#ffd23f;
-  --shadow:4px 4px 0 var(--ink);--r:22px;
-  color-scheme:light;
+  --bg:#ffffff;--surface:#f4f4f5;--surface2:#ebebed;--ink:#0b0b0d;--muted:#737378;--line:#e3e3e6;
+  --blue:#0a84ff;--blue-ink:#ffffff;--bar:#ffffff;
+  --g1:#ffcc33;--g2:#ff3d8b;--g3:#8a4dff;--g4:#17c3ff;
+  --warn-bg:#fff4d1;--warn-ink:#6d5100;--err:#d4224a;
+  --r:16px;color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#0a0a0d;--surface:#16161c;--surface2:#20202a;--ink:#f4f1ea;--muted:#a09dae;
-  --line:#34343f;--bw:2px;--cta-bg:#ffd23f;--cta-ink:#0a0a0d;--hard:#ff8fa3;
-  --warn-bg:#2f2810;--warn-line:#6b5a1c;--warn-ink:#ffd23f;--err:#ff8a9d;
-  --accent:#ffd23f;--accent-soft:#2a2740;--accent-ink:#0a0a0d;
-  --shadow:4px 4px 0 #000;
-  color-scheme:dark;
+  --bg:#000000;--surface:#121214;--surface2:#1d1d21;--ink:#ffffff;--muted:#8d8d94;--line:#26262b;
+  --blue:#0a84ff;--bar:#000000;--warn-bg:#2a2410;--warn-ink:#ffd666;--err:#ff6b8a;color-scheme:dark;
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:500 16px/1.5 ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:400 16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",system-ui,sans-serif}
 button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0}
-button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--c4);outline-offset:2px}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 #root{min-height:100dvh}
-.page{max-width:540px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 20px 64px}
-.page>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
-.page>*:nth-child(2){animation-delay:.05s}.page>*:nth-child(3){animation-delay:.1s}.page>*:nth-child(4){animation-delay:.15s}.page>*:nth-child(5){animation-delay:.2s}.page>*:nth-child(n+6){animation-delay:.25s}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.brand{display:flex;align-items:center;gap:12px;margin:6px 0 4px}
-.brand .mark{width:54px;height:54px;border-radius:18px;background:var(--c1);color:#17130a;display:grid;place-items:center;border:var(--bw) solid #17130a;box-shadow:3px 3px 0 var(--hard)}
-h1{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
-h2{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin:34px 0 12px}
-.sub{color:var(--muted);margin:6px 0 20px}
+:root{--bar-h:calc(56px + env(safe-area-inset-bottom))}
+.shell{min-height:100dvh;padding-bottom:var(--bar-h)}
+.page{max-width:560px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 28px}
+.page.onb{padding-bottom:40px}
+h1{font-size:28px;font-weight:700;letter-spacing:-.01em;line-height:1.12;margin:6px 0}
+h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:30px 0 10px}
+.sub{color:var(--muted);margin:4px 0 18px}
+.center{text-align:center}
 .ico{display:inline-flex;vertical-align:middle}
-.ico svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.card-box{background:var(--surface);border:var(--bw) solid var(--line);border-radius:var(--r);padding:16px 18px;margin:14px 0;box-shadow:var(--shadow)}
-.card-box.accent{background:var(--c2);color:#17130a;border-color:#17130a}
-.card-box.accent .small{color:#2d3a2c}
-.warn{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn-ink);box-shadow:none}
-.chips{display:flex;flex-wrap:wrap;gap:9px}
-.chip{padding:9px 16px;border-radius:999px;background:transparent;border:var(--bw) solid var(--line);color:var(--ink)}
-.chip.on{background:var(--c1);color:var(--on-c);border-color:#17130a}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:18px;background:var(--cta-bg);color:var(--cta-ink);font-weight:800;border:var(--bw) solid #17130a;box-shadow:3px 3px 0 var(--hard);transition:transform .12s,box-shadow .12s}
-.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--hard)}
-.btn.big{display:flex;width:100%;font-size:19px;padding:18px;margin-top:24px;border-radius:22px;box-shadow:5px 5px 0 var(--hard)}
-.btn.big:active{transform:translate(5px,5px);box-shadow:0 0 0 var(--hard)}
-.btn.ghost{background:var(--surface);color:var(--ink);font-weight:700;border-color:var(--line);box-shadow:3px 3px 0 var(--line)}
-.btn[disabled]{opacity:.45;cursor:default;box-shadow:none}
+.ico svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mark2{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:20px;background:#000;color:#fff;border:1px solid var(--line)}
+@media (prefers-color-scheme:dark){.mark2{background:#fff;color:#000}}
+.card-box{background:var(--surface);border-radius:var(--r);padding:16px;margin:12px 0}
+.card-box.accent{background:var(--blue);color:#fff}
+.card-box.accent .small{color:rgba(255,255,255,.85)}
+.card-box.accent .btn{background:#fff;color:#0a84ff}
+.warn{background:var(--warn-bg);color:var(--warn-ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:12px;background:var(--blue);color:#fff;font-weight:600;font-size:15px;transition:transform .12s,opacity .15s}
+.btn:active{transform:scale(.97);opacity:.85}
+.btn.big{display:flex;width:100%;font-size:16px;padding:15px;margin-top:20px;border-radius:14px}
+.btn.ghost{background:var(--surface2);color:var(--ink)}
+.btn[disabled]{opacity:.4;cursor:default}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .row.sp{justify-content:space-between}
-label.f{display:block;margin:14px 0 6px;color:var(--muted);font-size:14px;font-weight:700}
-input[type=text],input[type=password],input[type=number],textarea{width:100%;padding:12px 14px;border-radius:16px;background:var(--surface);border:var(--bw) solid var(--line)}
+label.f{display:block;margin:14px 0 6px;color:var(--muted);font-size:14px;font-weight:600}
+input[type=text],input[type=password],input[type=number],textarea{width:100%;padding:12px 14px;border-radius:12px;background:var(--surface2);border:0}
 textarea{min-height:84px}
-a{color:var(--ink);font-weight:700}
-.small{font-size:13px;color:var(--muted);font-weight:500}
-.err{color:var(--err);font-weight:700}
-.bar{height:12px;border-radius:99px;background:var(--surface2);border:var(--bw) solid var(--line);overflow:hidden;margin:12px 0 8px}
-.bar i{display:block;height:100%;background:var(--hard);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+a{color:var(--blue);font-weight:600;text-decoration:none}
+.small{font-size:13px;color:var(--muted)}
+.err{color:var(--err);font-weight:600}
 .switch{display:flex;gap:14px;align-items:flex-start;cursor:pointer}
-.switch input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:30px;border-radius:99px;background:var(--surface2);border:var(--bw) solid var(--line);position:relative;margin:2px 0 0;transition:background .2s;cursor:pointer}
-.switch input::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:var(--ink);transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
-.switch input:checked{background:var(--c2)}
-.switch input:checked::after{transform:translateX(22px);background:#17130a}
-.switch b{display:block;font-weight:800}
-/* feed */
-.feed{height:100dvh;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;background:#0a0a0d}
+.switch input{appearance:none;-webkit-appearance:none;flex:none;width:51px;height:31px;border-radius:99px;background:var(--surface2);position:relative;margin:0;transition:background .2s;cursor:pointer}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.3);transition:transform .2s}
+.switch input:checked{background:#30d158}
+.switch input:checked::after{transform:translateX(20px)}
+.switch b{display:block;font-weight:600}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.x{background:var(--surface2);border-radius:50%;width:34px;height:34px;display:inline-grid;place-items:center;color:var(--ink);flex:none}
+.x.round{width:40px;height:40px}
+.small-btn{padding:7px 12px;font-size:13px;border-radius:10px}
+.item input[type=checkbox]{flex:none;width:20px;height:20px;accent-color:var(--blue)}
+.toast{position:fixed;left:50%;bottom:calc(var(--bar-h) + 14px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;z-index:50;font-size:14px;font-weight:600}
+/* avatar + anneau façon story */
+.ring{border-radius:50%;padding:3px;background:linear-gradient(45deg,var(--g1),var(--g2),var(--g3),var(--g4));display:inline-grid;place-items:center;flex:none}
+.avatar{width:100%;height:100%;border-radius:50%;background:var(--surface2);color:var(--ink);display:grid;place-items:center;overflow:hidden;font-weight:700;border:3px solid var(--bg);padding:0}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.stats{display:flex;flex:1;justify-content:space-around;text-align:center}
+.stat b{display:block;font-size:19px;font-weight:700}
+.stat span{font-size:13px;color:var(--muted)}
+.bio{margin:4px 0 0;color:var(--muted)}
+.greet{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.greet .ring{width:40px;height:40px;padding:2px}
+.greet b{font-weight:700}
+/* barre du bas */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;height:var(--bar-h);padding-bottom:env(safe-area-inset-bottom);display:flex;background:var(--bar);border-top:1px solid var(--line)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);position:relative;font-size:11px;font-weight:600}
+.tab .ico svg{width:24px;height:24px}
+.tab.on{color:var(--ink)}
+.tab.on .ico svg{stroke-width:2.4}
+.tab .dot{position:absolute;top:8px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--g2);border:2px solid var(--bar)}
+.feedshell{background:#000}
+.feedshell .tabbar{background:#000;border-top-color:#1a1a1a}
+.feedshell .tab{color:#8d8d94}.feedshell .tab.on{color:#fff}
+/* thèmes */
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tile{position:relative;height:84px;padding:12px 14px;border-radius:var(--r);background:var(--surface);color:var(--ink);text-align:left;font-weight:700;font-size:16px;display:flex;align-items:flex-end;transition:transform .15s}
+.tile:active{transform:scale(.96)}
+.tile.on{color:#fff}
+.tile.on:nth-child(4n+1){background:linear-gradient(135deg,#ff3d8b,#8a4dff)}
+.tile.on:nth-child(4n+2){background:linear-gradient(135deg,#17c3ff,#0a84ff)}
+.tile.on:nth-child(4n+3){background:linear-gradient(135deg,#ff9f1a,#ff3d8b)}
+.tile.on:nth-child(4n){background:linear-gradient(135deg,#30d158,#17c3ff)}
+.tick{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.95);color:#000;display:grid;place-items:center;opacity:0;transform:scale(.5);transition:.2s}
+.tick .ico svg{width:13px;height:13px;stroke-width:3}
+.on>.tick{opacity:1;transform:none}
+.srccard{position:relative;display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:16px 56px 16px 16px;margin:10px 0;border-radius:var(--r);background:var(--surface);color:var(--ink);transition:transform .15s}
+.srccard:active{transform:scale(.98)}
+.srccard b{font-size:17px;font-weight:700}
+.srccard.on{background:linear-gradient(135deg,#8a4dff,#0a84ff);color:#fff}
+.srccard.on .small{color:rgba(255,255,255,.85)}
+.srccard .tick{top:50%;right:16px;margin-top:-11px}
+.dots{display:flex;gap:6px;justify-content:center;margin:6px 0 20px}
+.dots i{width:7px;height:7px;border-radius:99px;background:var(--surface2);transition:.3s}
+.dots i.past{background:var(--muted)}
+.dots i.on{width:22px;background:var(--ink)}
+.onb-nav{margin-top:20px}
+.keybox{margin-top:10px}
+/* grille « Appris » */
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.gcard{position:relative;aspect-ratio:3/4;border-radius:var(--r);overflow:hidden;color:#fff}
+.gcard a{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:12px;color:#fff;background:linear-gradient(transparent 35%,rgba(0,0,0,.55))}
+.gcard b{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.gcard span{font-size:12px;opacity:.85}
+.gcard .x{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.35);color:#fff;width:28px;height:28px}
+.g0{background:linear-gradient(135deg,#ff3d8b,#8a4dff)}.g1{background:linear-gradient(135deg,#17c3ff,#0a84ff)}.g2{background:linear-gradient(135deg,#ff9f1a,#ff3d8b)}.g3{background:linear-gradient(135deg,#30d158,#17c3ff)}.g4{background:linear-gradient(135deg,#8a4dff,#17c3ff)}
+/* fil vidéo */
+.feed{height:calc(100dvh - var(--bar-h));overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;background:#000}
 .feed::-webkit-scrollbar{display:none}
-.card{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:grid;place-items:center;background:#0a0a0d}
-.stage{position:relative;height:100dvh;width:min(100vw,calc(100dvh*9/16));background:#000;overflow:hidden}
+.card{height:calc(100dvh - var(--bar-h));scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:grid;place-items:center;background:#000}
+.stage{position:relative;height:100%;width:min(100vw,calc((100dvh - var(--bar-h))*9/16));background:#000;overflow:hidden}
 .slot,.slot iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .tap{position:absolute;inset:0;z-index:2;touch-action:pan-y}
 .tap.edge{width:24%}.tap.edge.l{right:auto}.tap.edge.r{left:auto}
 .feed.detox .stage{filter:grayscale(1)}
-.info{position:absolute;left:0;right:76px;bottom:0;z-index:3;padding:80px 18px max(26px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.85));pointer-events:none;color:#f4f1ea}
-.info b{display:block;font-size:16px;font-weight:800}
-.info span{font-size:13px;color:#c9c5d3}
-.side{position:absolute;right:12px;bottom:max(104px,calc(env(safe-area-inset-bottom) + 94px));z-index:4;display:flex;flex-direction:column;gap:14px}
-.side button{width:52px;height:52px;border-radius:50%;background:rgba(10,10,13,.7);color:#f4f1ea;font-size:20px;display:grid;place-items:center;border:2px solid rgba(244,241,234,.25);backdrop-filter:blur(8px);transition:transform .15s}
-.side button:active{transform:scale(.88)}
-.side button.done{background:#ffd23f;color:#17130a;border-color:#ffd23f}
+.info{position:absolute;left:0;right:72px;bottom:0;z-index:3;padding:90px 14px 16px;background:linear-gradient(transparent,rgba(0,0,0,.8));pointer-events:none;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.info b{display:block;font-size:16px;font-weight:700}
+.info span{display:block;font-size:14px;margin-top:2px}
+.info em{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.2);font-style:normal;font-size:12px;font-weight:600}
+.side{position:absolute;right:10px;bottom:22px;z-index:4;display:flex;flex-direction:column;gap:18px}
+.side button{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;backdrop-filter:blur(8px);transition:transform .15s}
+.side button .ico svg{width:24px;height:24px}
+.side button:active{transform:scale(.85)}
+.side button.done{background:var(--g1);color:#000}
 .top{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:max(12px,env(safe-area-inset-top)) 14px 10px;pointer-events:none}
-.top>*{pointer-events:auto;background:rgba(10,10,13,.7);color:#f4f1ea;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:800;border:2px solid rgba(244,241,234,.25);backdrop-filter:blur(8px)}
+.pill{pointer-events:auto;background:rgba(0,0,0,.4);color:#fff;border-radius:99px;padding:6px 14px;font-size:14px;font-weight:600;backdrop-filter:blur(8px)}
+.pill.live{font-size:16px;font-weight:700;background:none;padding-left:4px;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.splash{min-height:calc(100dvh - var(--bar-h));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--surface2);border-top-color:var(--ink);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 /* pause */
-.lock{padding:20px 12px 8px;text-align:center}
-.lock h1{font-size:40px}
-.lock .breath{width:176px;height:176px;margin:18px auto 14px;border-radius:50%;display:grid;place-items:center;background:var(--c1);color:#17130a;border:var(--bw) solid #17130a;box-shadow:5px 5px 0 var(--hard);animation:breathe 8s ease-in-out infinite}
-.lock .count{font-size:40px;font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:.01em}
-.lock .idea{margin:18px 0;padding:16px 18px;border-radius:18px;background:var(--c4);color:#17130a;font-weight:700;border:var(--bw) solid #17130a}
-@keyframes breathe{0%,100%{transform:scale(.88)}50%{transform:scale(1.04)}}
-@media (prefers-reduced-motion:reduce){.lock .breath,.page>*{animation:none}.chip,.btn,.bar i,.tile{transition:none}}
-.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 20px;border-radius:999px;z-index:50;font-size:14px;font-weight:800}
-.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:var(--bw) solid var(--line)}
-.x{background:var(--surface2);border-radius:12px;padding:6px 10px;display:inline-grid;place-items:center;border:var(--bw) solid var(--line);color:var(--ink)}
-.empty{text-align:center;color:var(--muted);padding:28px 8px}
-.center{text-align:center}
-.avatar{border-radius:50%;background:var(--c3);color:#17130a;display:inline-grid;place-items:center;overflow:hidden;flex:none;font-weight:800;border:var(--bw) solid #17130a;box-shadow:3px 3px 0 var(--hard);padding:0}
-.avatar img{width:100%;height:100%;object-fit:cover;display:block}
-.x.round{width:46px;height:46px;border-radius:50%;padding:0;box-shadow:3px 3px 0 var(--line)}
-.small-btn{padding:8px 14px;font-size:14px;border-radius:14px;box-shadow:2px 2px 0 var(--line)}
-.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.tile{position:relative;padding:20px 14px;border-radius:20px;background:var(--surface);border:var(--bw) solid var(--line);color:var(--ink);text-align:left;font-weight:800;font-size:16px;transition:transform .15s cubic-bezier(.3,1.6,.5,1),background .2s;box-shadow:3px 3px 0 var(--line)}
-.tile:active{transform:scale(.96)}
-.tile.on{color:var(--on-c);border-color:#17130a;box-shadow:4px 4px 0 #17130a;transform:rotate(-1deg)}
-.tile.on:nth-child(5n+1){background:var(--c1)}.tile.on:nth-child(5n+2){background:var(--c2);transform:rotate(1deg)}.tile.on:nth-child(5n+3){background:var(--c3)}.tile.on:nth-child(5n+4){background:var(--c4);transform:rotate(1deg)}.tile.on:nth-child(5n){background:var(--c5)}
-.tick{position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:50%;background:#17130a;color:#fff;display:grid;place-items:center;opacity:0;transform:scale(.4);transition:.2s cubic-bezier(.3,1.6,.5,1)}
-.tick .ico svg{width:14px;height:14px;stroke-width:3}
-.on>.tick{opacity:1;transform:none}
-.srccard{position:relative;display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;padding:18px 56px 18px 18px;margin:14px 0;border-radius:22px;background:var(--surface);border:var(--bw) solid var(--line);color:var(--ink);box-shadow:4px 4px 0 var(--line);transition:background .2s,transform .15s}
-.srccard:active{transform:scale(.98)}
-.srccard b{font-size:18px;font-weight:800}
-.srccard.on{background:var(--c2);color:#17130a;border-color:#17130a;box-shadow:5px 5px 0 #17130a}
-.srccard.on .small{color:#2d3a2c}
-.srccard .tick{top:50%;right:16px;margin-top:-12px}
-.dots{display:flex;gap:8px;justify-content:center;margin:6px 0 22px}
-.dots i{width:10px;height:10px;border-radius:99px;background:var(--surface2);border:var(--bw) solid var(--line);transition:.3s}
-.dots i.past{background:var(--c3);border-color:#17130a}
-.dots i.on{width:34px;background:var(--c1);border-color:#17130a}
-.onb-nav{margin-top:20px}
-.keybox{margin-top:10px}
-.item input[type=checkbox]{flex:none;width:20px;height:20px;accent-color:#17130a}
+.pause{max-width:480px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px 28px;text-align:center}
+.pause h1{font-size:32px;margin:12px 0 2px}
+.dial{position:relative;width:210px;height:210px;margin:14px auto}
+.dial svg{width:100%;height:100%}
+.dial .trk{fill:none;stroke:var(--surface2);stroke-width:8}
+.dial .arc{fill:none;stroke:url(#gr);stroke:var(--g2);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .5s linear}
+.dial .count{position:absolute;inset:0;display:grid;place-items:center;font-size:42px;font-weight:700;font-variant-numeric:tabular-nums}
+.pause .idea{margin:18px 0;padding:14px 16px;border-radius:var(--r);background:var(--surface);font-weight:500}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}.btn,.tile,.srccard{transition:none}}
 </style>
 </head>
 <body>
@@ -139,7 +166,7 @@ a{color:var(--ink);font-weight:700}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.4'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.5'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -153,6 +180,9 @@ const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',
+  home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  bookmark: '<path d="M7 4h10v16l-5-4-5 4z"/>',
   moon: '<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>'
 };
 function logoSvg(size) { const e = document.createElement('span'); e.className = 'ico'; e.innerHTML = '<svg viewBox="0 0 100 100" width="' + size + '" height="' + size + '" aria-hidden="true"><g transform=\"translate(50 50) scale(1.0) translate(-50 -50)\"><circle cx=\"50\" cy=\"50\" r=\"40\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\"/><circle cx=\"50\" cy=\"50\" r=\"27\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><circle cx=\"90.0\" cy=\"50.0\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"90.0\" cy=\"50.0\" r=\"2.4\" fill=\"#ff4d6d\"/><circle cx=\"78.3\" cy=\"78.3\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"78.3\" cy=\"78.3\" r=\"2.4\" fill=\"#ff4d6d\"/><circle cx=\"50.0\" cy=\"90.0\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"50.0\" cy=\"90.0\" r=\"2.4\" fill=\"#ff4d6d\"/><circle cx=\"21.7\" cy=\"78.3\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"21.7\" cy=\"78.3\" r=\"2.4\" fill=\"#ff4d6d\"/><circle cx=\"10.0\" cy=\"50.0\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"10.0\" cy=\"50.0\" r=\"2.4\" fill=\"#ff4d6d\"/><circle cx=\"21.7\" cy=\"21.7\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"21.7\" cy=\"21.7\" r=\"2.4\" fill=\"#ff4d6d\"/><circle cx=\"50.0\" cy=\"10.0\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"50.0\" cy=\"10.0\" r=\"2.4\" fill=\"#ff4d6d\"/><circle cx=\"78.3\" cy=\"21.7\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"78.3\" cy=\"21.7\" r=\"2.4\" fill=\"#ff4d6d\"/><path d=\"M34 50 Q50 34 66 50 Q50 66 34 50 Z\" fill=\"#ff4d6d\"/><circle cx=\"50\" cy=\"50\" r=\"6.5\" fill=\"var(--bg)\"/><circle cx=\"52\" cy=\"48\" r=\"1.8\" fill=\"currentColor\"/></g></svg>'; return e; }
@@ -230,7 +260,8 @@ function nextMorning() { const d = new Date(); d.setHours(5, 0, 0, 0); if (d <= 
 function lastSeriesToday() { return S.detox && S.use.batch + 1 >= DETOX_MAX_SERIES; }
 function startLock() {
   if (lockedUntil()) return;
-  S.use.lockUntil = lastSeriesToday() ? nextMorning() : Date.now() + pauseHours() * UNIT;
+  const ms = lastSeriesToday() ? nextMorning() - Date.now() : pauseHours() * UNIT;
+  S.use.lockUntil = Date.now() + ms; S.use.lockTotal = ms;
   save();
 }
 
@@ -366,33 +397,20 @@ const updateReady = () => !!latestVersion && newer(latestVersion, VERSION);
 
 // ---------- views ----------
 let timers = [];
+let TAB = 'feed';
 function show(view) {
   timers.forEach(clearInterval); timers = [];
   killPlayer();
   root.replaceChildren(view());
   scrollTo(0, 0);
 }
-
-function lockView(onDone) {
-  const until = lockedUntil();
-  const ideas = ['Bois un verre d’eau et regarde par la fenêtre.', 'Marche 10 minutes sans écouteurs.', 'Note une idée qui t’a marqué dans les vidéos.', 'Étire-toi 2 minutes.', 'Appelle quelqu’un à qui tu penses.', 'Ne fais rien pendant 5 minutes. Vraiment rien.'];
-  const cd = h('div', { class: 'count' });
-  const btn = h('button', { class: 'btn big', disabled: true }, 'Nouvelle série');
-  const box = h('div', { class: 'lock' },
-    h('h1', {}, 'Pause'),
-    h('p', { class: 'sub' }, `${lastSeriesToday() ? 'Dernière série du jour terminée. Retour demain matin dans :' : `Série ${S.use.batch + 1} terminée (${BS()} vidéos). Prochaine série dans :`}`),
-    h('div', { class: 'breath' }, cd),
-    h('div', { class: 'idea' }, ideas[Math.random() * ideas.length | 0]),
-    S.saved.length ? h('button', { class: 'btn ghost', onclick: () => show(savedView) }, ico('sprout'), `Revoir ce que j’ai appris (${S.saved.length})`) : null,
-    btn);
-  const tick = () => {
-    const l = lockedUntil();
-    if (l) cd.textContent = fmtCountdown(l - Date.now());
-    else { cd.textContent = '00:00'; btn.disabled = false; btn.onclick = onDone; }
-  };
-  tick(); timers.push(setInterval(tick, 500));
-  return box;
+const TABS = [['feed', 'Accueil', 'home'], ['explore', 'Explorer', 'compass'], ['saved', 'Appris', 'bookmark'], ['profile', 'Profil', 'user']];
+function go(tab) { TAB = tab; show({ feed: feedTab, explore: exploreView, saved: savedView, profile: profileView }[tab]); }
+function tabbar(active) {
+  return h('nav', { class: 'tabbar' }, TABS.map(([k, l, i]) => h('button', { class: 'tab' + (k === active ? ' on' : ''), 'aria-label': l, onclick: () => go(k) },
+    ico(i), h('span', {}, l), k === 'profile' && updateReady() ? h('i', { class: 'dot' }) : null)));
 }
+const shell = (tab, ...kids) => h('div', { class: 'shell' }, ...kids, tabbar(tab));
 
 // ---------- profil ----------
 function resizePhoto(file) {
@@ -415,7 +433,7 @@ function avatar(size, onclick) {
   if (S.profile.photo) a.append(h('img', { src: S.profile.photo, alt: '' }));
   else if (S.profile.name.trim()) a.append(S.profile.name.trim()[0].toUpperCase());
   else a.append(ico('user'));
-  return a;
+  return h('div', { class: 'ring', style: `width:${size + 10}px;height:${size + 10}px` }, a);
 }
 function pickPhoto(after) {
   const inp = h('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: async e => {
@@ -436,9 +454,37 @@ function themeTiles(onChange) {
   return grid;
 }
 
+// ---------- pause ----------
+function pauseScreen() {
+  const ideas = ['Bois un verre d’eau et regarde par la fenêtre.', 'Marche 10 minutes sans écouteurs.', 'Note une idée qui t’a marqué dans les vidéos.', 'Étire-toi 2 minutes.', 'Appelle quelqu’un à qui tu penses.', 'Ne fais rien pendant 5 minutes. Vraiment rien.'];
+  const total = S.use.lockTotal || Math.max(1, lockedUntil() - Date.now());
+  const R = 80, C = 2 * Math.PI * R;
+  const dial = h('div', { class: 'dial' });
+  dial.innerHTML = `<svg viewBox="0 0 180 180"><circle class="trk" cx="90" cy="90" r="${R}"/><circle class="arc" cx="90" cy="90" r="${R}" stroke-dasharray="${C}" transform="rotate(-90 90 90)"/></svg>`;
+  const arc = dial.querySelector('.arc');
+  const count = h('div', { class: 'count' });
+  dial.append(count);
+  const btn = h('button', { class: 'btn big', disabled: true }, 'Nouvelle série');
+  const wrap = h('div', { class: 'pause' },
+    h('div', { class: 'mark2' }, logoSvg(40)),
+    h('h1', {}, 'Pause'),
+    h('p', { class: 'sub center' }, lastSeriesToday() ? 'Dernière série du jour terminée. Retour demain matin.' : `Série ${S.use.batch + 1} terminée (${BS()} vidéos). La prochaine commence dans :`),
+    dial,
+    h('div', { class: 'idea' }, ideas[Math.random() * ideas.length | 0]),
+    S.saved.length ? h('button', { class: 'btn ghost', onclick: () => go('saved') }, ico('bookmark'), `Revoir ce que j’ai appris (${S.saved.length})`) : null,
+    btn);
+  const tick = () => {
+    const l = lockedUntil();
+    if (l) { const rem = l - Date.now(); count.textContent = fmtCountdown(rem); arc.style.strokeDashoffset = C * (1 - Math.max(0, Math.min(1, rem / total))); }
+    else { count.textContent = '00:00'; arc.style.strokeDashoffset = C; btn.disabled = false; btn.onclick = () => go('feed'); }
+  };
+  tick(); timers.push(setInterval(tick, 500));
+  return shell('feed', wrap);
+}
+
 // ---------- démarrage (première ouverture) ----------
 function onboardView(step = 0) {
-  const go = n => show(() => onboardView(n));
+  const to = n => show(() => onboardView(n));
   const LAST = 3;
   const wrap = h('div', { class: 'page onb' });
   wrap.append(h('div', { class: 'dots' }, [0, 1, 2, 3].map(i => h('i', { class: i === step ? 'on' : i < step ? 'past' : '' }))));
@@ -448,10 +494,10 @@ function onboardView(step = 0) {
   if (step === 0) {
     const name = h('input', { type: 'text', value: S.profile.name, placeholder: 'Ton prénom ou un pseudo', maxLength: 24, autocomplete: 'off',
       oninput: e => { S.profile.name = e.target.value; save(); } });
-    wrap.append(h('div', { class: 'brand', style: 'justify-content:center;margin-top:18px' }, h('div', { class: 'mark' }, logoSvg(34)), h('h1', {}, 'Seraph')),
+    wrap.append(h('div', { class: 'center', style: 'margin-top:14px' }, h('div', { class: 'mark2' }, logoSvg(54)), h('h1', { style: 'margin-top:10px' }, 'Seraph')),
       h('p', { class: 'sub center' }, 'Des vidéos courtes, des pauses qui grandissent. Commençons par toi.'),
-      h('div', { class: 'center', style: 'margin:22px 0 8px' }, avatar(120, () => pickPhoto(() => go(0)))),
-      h('div', { class: 'center' }, h('button', { class: 'btn ghost', onclick: () => pickPhoto(() => go(0)) }, ico('camera'), S.profile.photo ? 'Changer la photo' : 'Ajouter une photo')),
+      h('div', { class: 'center', style: 'margin:22px 0 8px' }, avatar(112, () => pickPhoto(() => to(0)))),
+      h('div', { class: 'center' }, h('button', { class: 'btn ghost', onclick: () => pickPhoto(() => to(0)) }, ico('camera'), S.profile.photo ? 'Changer la photo' : 'Ajouter une photo')),
       h('label', { class: 'f' }, 'Ton nom'), name);
   }
   if (step === 1) {
@@ -484,115 +530,86 @@ function onboardView(step = 0) {
     ok = () => S.themes.some(t => t.on) || (err.textContent = 'Choisis au moins un thème.', false);
   }
   if (step === 3) {
-    const opt = (detox, title, text) => {
-      const c = h('button', { class: 'srccard' + (S.detox === detox ? ' on' : ''), onclick: () => { S.detox = detox; if (!detox) S.batchSize = 100; save(); go(3); } },
-        h('span', { class: 'tick' }, ico('check')), h('b', {}, title), h('span', { class: 'small' }, text));
-      return c;
-    };
+    const opt = (detox, title, text) => h('button', { class: 'srccard' + (S.detox === detox ? ' on' : ''), onclick: () => { S.detox = detox; if (!detox) S.batchSize = 100; save(); to(3); } },
+      h('span', { class: 'tick' }, ico('check')), h('b', {}, title), h('span', { class: 'small' }, text));
     wrap.append(h('h1', {}, 'Ton rythme'), h('p', { class: 'sub' }, 'Les pauses t’aident à décrocher. Modifiable dans les réglages.'),
       opt(false, 'Normal', '100 vidéos par série, puis des pauses de 1 h, 2 h, 3 h, 4 h, 6 h.'),
       opt(true, 'Détox', '10 vidéos, pauses de 2 h, 4 h, 8 h, 3 séries par jour, noir et blanc.'));
   }
   wrap.append(err, h('div', { class: 'row sp onb-nav' },
-    step ? h('button', { class: 'btn ghost', onclick: () => go(step - 1) }, ico('back'), 'Retour') : h('span'),
+    step ? h('button', { class: 'btn ghost', onclick: () => to(step - 1) }, ico('back'), 'Retour') : h('span'),
     h('button', { class: 'btn', onclick: () => {
       if (!ok()) return;
-      if (step < LAST) go(step + 1);
-      else { S.onboarded = true; save(); show(homeView); }
-    } }, step < LAST ? 'Continuer' : 'Terminer')));
+      if (step < LAST) to(step + 1);
+      else { S.onboarded = true; save(); go('feed'); }
+    } }, step < LAST ? 'Continuer' : 'C’est parti')));
   return wrap;
 }
 
-// ---------- accueil ----------
-function homeView() {
-  const wrap = h('div', { class: 'page' });
-  const lock = lockedUntil();
-  const name = S.profile.name.trim();
-  wrap.append(h('div', { class: 'row sp', style: 'margin:4px 0 18px;flex-wrap:nowrap' },
-    h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:12px;min-width:0' }, avatar(52, () => show(settingsView)),
-      h('div', { style: 'min-width:0' }, h('div', { class: 'small' }, 'Bonjour'), h('h1', { style: 'font-size:24px;overflow:hidden;text-overflow:ellipsis' }, name || 'Seraph'))),
-    h('button', { class: 'x round', 'aria-label': 'Réglages', onclick: () => show(settingsView) }, ico('gear'))));
-  if (updateReady()) wrap.append(h('div', { class: 'card-box accent' }, h('b', {}, 'Nouvelle version disponible'), h('div', { class: 'small' }, `Version ${latestVersion} (tu as la ${VERSION}).`),
-    IS_APK ? h('a', { class: 'btn', style: 'margin-top:12px;text-decoration:none', href: apkUrl || 'https://github.com/' + REPO + '/releases/latest', target: '_blank', rel: 'noopener' }, ico('down'), 'Télécharger l’APK')
-           : h('button', { class: 'btn', style: 'margin-top:12px', onclick: () => location.reload() }, 'Mettre à jour')));
-  if (location.protocol === 'file:') wrap.append(h('div', { class: 'card-box warn' }, 'Cette page est ouverte comme un fichier : YouTube refusera de lire les vidéos. Lance-la via un petit serveur ou un hébergement (voir LISEZMOI.md).'));
-  if (S.sources.youtube && !S.key) wrap.append(h('div', { class: 'card-box warn' }, 'YouTube est ignoré tant que tu n’as pas collé une clé API dans les réglages (gratuit). PeerTube marche sans clé.'));
-  if (lock) wrap.append(h('div', { class: 'card-box' }, lockView(() => show(homeView))));
-  wrap.append(h('div', { class: 'card-box' },
-    h('div', { class: 'row sp' }, h('b', {}, `Série ${S.use.batch + 1}`), h('span', {}, `${Math.min(S.use.shown, BS())} / ${BS()} vues`)),
-    h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, S.use.shown / BS() * 100)}%` })),
-    h('div', { class: 'small' }, `Ensuite : pause de ${pauseHours()} h. Les pauses grandissent : ${SCHED().join(' h → ')} h.`)));
-  wrap.append(h('h2', {}, 'Tes thèmes'), themeTiles(() => upd()));
-  const info = h('div', { class: 'small', style: 'margin-top:14px' });
-  function upd() {
-    const n = available().length;
-    info.textContent = S.pool.videos.length ? `${n} vidéos prêtes${S.pool.stale ? ' · à actualiser' : ' · mise à jour ' + new Date(S.pool.ts).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : 'Aucune sélection pour l’instant.';
-  }
-  upd();
-  const err = h('div', { class: 'err small' });
-  const refresh = h('button', { class: 'btn ghost', onclick: async () => {
-    refresh.disabled = true; err.textContent = '';
-    try { await buildPool(m => info.textContent = m); upd(); toast('Sélection mise à jour'); }
-    catch (e) { err.textContent = e.message; upd(); }
-    refresh.disabled = false;
-  } }, 'Actualiser la sélection');
-  wrap.append(info, h('div', { class: 'row', style: 'margin-top:8px' }, refresh), err);
-  const go = h('button', { class: 'btn big', disabled: !!lock, onclick: async () => {
-    go.disabled = true; err.textContent = '';
-    try {
-      if (S.pool.stale || available().length < BS() - S.use.shown || Date.now() - S.pool.ts > 20 * 3600e3) await buildPool(m => info.textContent = m);
-    } catch (e) { err.textContent = e.message; if (!available().length) { go.disabled = false; return; } }
-    show(feedView);
-  } }, lock ? 'Pause en cours…' : S.use.shown ? 'Reprendre' : 'Commencer');
-  wrap.append(go);
-  wrap.append(h('div', { class: 'row', style: 'margin-top:20px' },
-    h('button', { class: 'btn ghost', onclick: () => show(savedView) }, ico('sprout'), `Appris (${S.saved.length})`)));
-  return wrap;
-}
-
-function feedView() {
+// ---------- accueil = le fil vidéo ----------
+function feedTab() {
   roll();
+  if (lockedUntil()) return pauseScreen();
+  if (BS() - S.use.shown <= 0) { startLock(); return pauseScreen(); }
+  if (S.pool.stale || !available().length || Date.now() - S.pool.ts > 20 * 3600e3) return loadingView();
+  return feedView();
+}
+function loadingView() {
+  const msg = h('p', { class: 'sub center' }, 'Je prépare ta sélection…');
+  const err = h('p', { class: 'err center' });
+  const spin = h('div', { class: 'spin' });
+  const acts = h('div', { class: 'row', style: 'justify-content:center;display:none' },
+    h('button', { class: 'btn', onclick: () => go('feed') }, 'Réessayer'),
+    h('button', { class: 'btn ghost', onclick: () => go('profile') }, 'Réglages'));
+  (async () => {
+    try {
+      await buildPool(m => { msg.textContent = m; });
+      if (!available().length) throw new Error('Aucune vidéo trouvée. Change tes thèmes dans Explorer.');
+      if (TAB === 'feed') show(feedTab);
+    } catch (e) {
+      spin.style.display = 'none'; msg.textContent = ''; err.textContent = e.message; acts.style.display = 'flex';
+    }
+  })();
+  return shell('feed', h('div', { class: 'splash' }, h('div', { class: 'mark2' }, logoSvg(54)), spin, msg, err, acts));
+}
+function feedView() {
   const need = BS() - S.use.shown;
-  if (lockedUntil() || need <= 0) { startLock(); return h('div', { class: 'page' }, lockView(() => show(homeView))); }
   const list = available().slice(0, need);
   const feed = h('div', { class: 'feed' + (S.detox ? ' detox' : '') });
-  const counter = h('div', {}, '');
+  const counter = h('span', { class: 'pill' }, '');
   const setCounter = () => counter.textContent = `${Math.min(S.use.shown, BS())} / ${BS()}`;
   setCounter();
   const cards = [];
   list.forEach((v, i) => {
     const slot = h('div', { class: 'slot' });
-    const learned = h('button', { title: 'J’ai appris un truc', onclick: e => {
+    const learned = h('button', { title: 'J’ai appris un truc', 'aria-label': 'Garder dans Appris', onclick: e => {
       if (!S.saved.some(s => s.id === v.id)) { S.saved.unshift({ id: v.id, title: v.title, channel: v.channel, url: vurl(v) }); save(); }
       e.currentTarget.classList.add('done'); toast('Gardé dans « Appris »');
-    } }, ico('sprout'));
-    const nope = h('button', { title: 'Pas pour moi (bloque la chaîne)', onclick: () => {
+    } }, ico('bookmark'));
+    const nope = h('button', { title: 'Pas pour moi (bloque la chaîne)', 'aria-label': 'Bloquer la chaîne', onclick: () => {
       S.channelsBlocked.push(v.channelId); save(); toast('Chaîne bloquée');
       cards[i].nextElementSibling?.scrollIntoView({ behavior: 'smooth' });
     } }, ico('close'));
     const tapYT = () => { try { player?.getPlayerState() === 1 ? player.pauseVideo() : player?.playVideo(); } catch {} };
     const layers = v.src !== 'yt' ? [h('div', { class: 'tap edge l' }), h('div', { class: 'tap edge r' })] : [h('div', { class: 'tap', onclick: tapYT })];
-    const body = slot;
     cards.push(h('section', { class: 'card', 'data-i': i },
-      h('div', { class: 'stage' }, body, ...layers, h('div', { class: 'info' }, h('b', {}, v.title), h('span', {}, `${v.channel} · ${v.theme}`)), h('div', { class: 'side' }, learned, nope))));
+      h('div', { class: 'stage' }, slot, ...layers, h('div', { class: 'info' }, h('b', {}, '@' + v.channel), h('span', {}, v.title), h('em', {}, v.theme)), h('div', { class: 'side' }, learned, nope))));
   });
-  const end = h('section', { class: 'card', 'data-i': list.length, 'data-end': '1' });
+  const end = h('section', { class: 'card', 'data-i': list.length });
   cards.push(end);
   feed.append(...cards);
-  const top = h('div', { class: 'top' }, h('button', { onclick: () => show(homeView), 'aria-label': 'Retour' }, ico('back')), counter);
+  const top = h('div', { class: 'top' }, h('span', { class: 'pill live' }, 'Pour toi'), counter);
   const counted = new Set();
   let cur = -1;
-  const io = new IntersectionObserver(es => {
-    for (const e of es) if (e.isIntersecting) activate(+e.target.dataset.i);
-  }, { root: feed, threshold: 0.6 });
+  const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) activate(+e.target.dataset.i); }, { root: feed, threshold: 0.6 });
   async function activate(i) {
     if (i === cur) return;
     cur = i; killPlayer();
     cards.forEach(c => c.querySelector('.slot')?.replaceChildren());
-    if (i >= list.length) { // fin de série
-      const tooFew = lockedUntil() === 0 && S.use.shown < BS();
-      if (tooFew) { end.replaceChildren(h('div', { class: 'lock' }, h('h1', {}, 'Plus de vidéos'), h('p', { class: 'sub' }, 'Ta sélection est épuisée. Actualise-la depuis l’accueil ou ajoute des thèmes.'), h('button', { class: 'btn big', onclick: () => show(homeView) }, 'Accueil'))); }
-      else { startLock(); end.replaceChildren(lockView(() => show(homeView))); }
+    if (i >= list.length) {
+      if (S.use.shown >= BS()) { startLock(); go('feed'); return; }
+      end.replaceChildren(h('div', { class: 'splash' }, h('h1', {}, 'Plus de vidéos'), h('p', { class: 'sub center' }, 'Ta sélection est épuisée. Ajoute des thèmes dans Explorer.'),
+        h('button', { class: 'btn', onclick: () => go('explore') }, 'Explorer')));
       return;
     }
     const v = list[i];
@@ -618,19 +635,65 @@ function feedView() {
     });
   }
   cards.forEach(c => io.observe(c));
-  const wrap = h('div', {}, top, feed);
-  return wrap;
+  return h('div', { class: 'shell feedshell' }, top, feed, tabbar('feed'));
 }
 
+// ---------- explorer ----------
+function exploreView() {
+  const wrap = h('div', { class: 'page' }, greet());
+  const add = h('input', { type: 'text', placeholder: 'Ajouter un thème (ex. jardinage)', maxLength: 30 });
+  const area = h('div', {});
+  const info = h('div', { class: 'small', style: 'margin:0 0 14px' });
+  const draw = () => {
+    area.replaceChildren(themeTiles(() => upd()));
+    upd();
+  };
+  const upd = () => { const n = S.themes.filter(t => t.on).length; info.textContent = n ? `${n} thème${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''}. Ta sélection se met à jour au prochain lancement.` : 'Choisis au moins un thème.'; };
+  wrap.append(h('h1', {}, 'Explorer'), h('p', { class: 'sub' }, 'Touche pour choisir ce que tu veux voir.'), info, area,
+    h('div', { class: 'row', style: 'margin-top:16px;flex-wrap:nowrap' }, add,
+      h('button', { class: 'btn ghost', style: 'flex:none', onclick: () => {
+        const n = add.value.trim();
+        if (!n) return;
+        S.themes.push({ name: n, q: n, on: true }); touchPool(); add.value = ''; draw();
+      } }, ico('plus'), 'Ajouter')));
+  draw();
+  return shell('explore', wrap);
+}
+
+// ---------- appris ----------
 function savedView() {
-  const wrap = h('div', { class: 'page' }, h('div', { class: 'row sp' }, h('h1', {}, 'Appris'), h('button', { class: 'btn ghost', onclick: () => show(homeView) }, ico('back'), 'Retour')));
-  if (!S.saved.length) wrap.append(h('p', { class: 'empty' }, 'Rien pour l’instant. Touche la petite pousse quand une vidéo t’apprend vraiment quelque chose.'));
-  S.saved.forEach((s, i) => wrap.append(h('div', { class: 'item' },
-    h('div', {}, h('a', { href: s.url || ('https://www.youtube.com/shorts/' + s.id), target: '_blank', rel: 'noopener' }, s.title), h('div', { class: 'small' }, s.channel)),
+  const wrap = h('div', { class: 'page' }, greet(), h('h1', {}, 'Appris'),
+    h('p', { class: 'sub' }, S.saved.length ? `${S.saved.length} vidéo${S.saved.length > 1 ? 's' : ''} gardée${S.saved.length > 1 ? 's' : ''}.` : 'Rien pour l’instant. Touche le marque-page sur une vidéo qui t’apprend vraiment quelque chose.'));
+  const grid = h('div', { class: 'grid2' });
+  S.saved.forEach((s, i) => grid.append(h('div', { class: 'gcard g' + (i % 5) },
+    h('a', { href: s.url || ('https://www.youtube.com/shorts/' + s.id), target: '_blank', rel: 'noopener' }, h('b', {}, s.title), h('span', {}, s.channel)),
     h('button', { class: 'x', 'aria-label': 'Retirer', onclick: () => { S.saved.splice(i, 1); save(); show(savedView); } }, ico('close')))));
-  return wrap;
+  wrap.append(grid);
+  return shell('saved', wrap);
 }
 
+// ---------- profil ----------
+function profileView() {
+  const wrap = h('div', { class: 'page' });
+  const name = S.profile.name.trim() || 'Toi';
+  wrap.append(h('div', { class: 'row sp' }, h('h1', { style: 'font-size:22px' }, name), h('button', { class: 'x round', 'aria-label': 'Réglages', onclick: () => show(settingsView) }, ico('gear'))));
+  const stat = (n, l) => h('div', { class: 'stat' }, h('b', {}, n), h('span', {}, l));
+  wrap.append(h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:22px;margin:14px 0' }, avatar(86, () => show(settingsView)),
+    h('div', { class: 'stats' }, stat(S.use.batch + 1, 'Série'), stat(Math.min(S.use.shown, BS()), 'Vues'), stat(S.saved.length, 'Appris'))));
+  wrap.append(h('p', { class: 'bio' }, `${BS()} vidéos par série · ${S.detox ? 'mode détox' : 'rythme normal'}`),
+    h('div', { class: 'row', style: 'flex-wrap:nowrap;margin:14px 0' },
+      h('button', { class: 'btn ghost', style: 'flex:1', onclick: () => show(settingsView) }, 'Modifier le profil'),
+      h('button', { class: 'btn ghost', style: 'flex:1', onclick: () => go('explore') }, 'Mes thèmes')));
+  if (updateReady()) wrap.append(h('div', { class: 'card-box accent' }, h('b', {}, 'Nouvelle version disponible'), h('div', { class: 'small' }, `Version ${latestVersion} (tu as la ${VERSION}).`),
+    IS_APK ? h('a', { class: 'btn', style: 'margin-top:12px;text-decoration:none', href: apkUrl || 'https://github.com/' + REPO + '/releases/latest', target: '_blank', rel: 'noopener' }, ico('down'), 'Télécharger l’APK')
+           : h('button', { class: 'btn', style: 'margin-top:12px', onclick: () => location.reload() }, 'Mettre à jour')));
+  if (S.sources.youtube && !S.key) wrap.append(h('div', { class: 'card-box warn' }, 'YouTube est ignoré tant que tu n’as pas collé une clé API dans les réglages.'));
+  wrap.append(h('label', { class: 'card-box switch' }, h('input', { type: 'checkbox', checked: S.detox, onchange: e => { S.detox = e.target.checked; save(); show(profileView); } }),
+    h('div', {}, h('b', {}, 'Mode détox'), h('div', { class: 'small' }, '10 vidéos par série, pauses de 2 h, 4 h puis 8 h, 3 séries max par jour, noir et blanc, pas de boucle.'))));
+  return shell('profile', wrap);
+}
+
+// ---------- réglages ----------
 function settingsView() {
   const wrap = h('div', { class: 'page' });
   const live = (el, fn) => { el.addEventListener('input', () => { fn(el); save(); }); return el; };
@@ -638,19 +701,17 @@ function settingsView() {
     h('input', { type: 'checkbox', checked, onchange: e => { fn(e.target.checked); save(); } }), h('div', {}, h('b', {}, title), text ? h('div', { class: 'small' }, text) : null));
 
   wrap.append(h('div', { class: 'row sp' }, h('h1', {}, 'Réglages'), h('button', { class: 'btn ghost', onclick: () => {
-    S.themes = S.themes.filter(t => t.name.trim() && t.q.trim()); save(); show(homeView);
+    S.themes = S.themes.filter(t => t.name.trim() && t.q.trim()); save(); go('profile');
   } }, ico('back'), 'Terminé')));
 
-  // profil
   const nameIn = live(h('input', { type: 'text', value: S.profile.name, placeholder: 'Ton prénom ou un pseudo', maxLength: 24 }), el => S.profile.name = el.value);
   wrap.append(h('h2', {}, 'Profil'), h('div', { class: 'card-box' },
-    h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:14px' }, avatar(76, () => pickPhoto(() => show(settingsView))),
+    h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:14px' }, avatar(72, () => pickPhoto(() => show(settingsView))),
       h('div', { style: 'flex:1;min-width:0' }, nameIn,
         h('div', { class: 'row', style: 'margin-top:8px;gap:8px' },
           h('button', { class: 'btn ghost small-btn', onclick: () => pickPhoto(() => show(settingsView)) }, ico('camera'), S.profile.photo ? 'Changer' : 'Photo'),
           S.profile.photo ? h('button', { class: 'btn ghost small-btn', onclick: () => { S.profile.photo = ''; save(); show(settingsView); } }, 'Retirer') : null)))));
 
-  // sources
   const keyBox = h('div', { style: 'margin-top:8px' });
   const drawKey = () => keyBox.replaceChildren(S.sources.youtube ? h('div', {},
     h('label', { class: 'f' }, 'Clé API YouTube (YouTube Data API v3)'),
@@ -662,7 +723,6 @@ function settingsView() {
     sw('PeerTube', 'Vidéos libres en français, sans clé.', S.sources.peertube, v => { S.sources.peertube = v; touchPool(); }),
     keyBox));
 
-  // thèmes (modifiés en direct)
   const rows = h('div', {});
   const drawRows = () => rows.replaceChildren(...S.themes.map((t, i) => h('div', { class: 'item', style: 'gap:8px' },
     h('input', { type: 'checkbox', checked: t.on, onchange: e => { t.on = e.target.checked; touchPool(); } }),
@@ -673,7 +733,6 @@ function settingsView() {
   wrap.append(h('h2', {}, 'Thèmes'), h('div', { class: 'card-box' }, rows,
     h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => { S.themes.push({ name: 'Nouveau', q: '', on: true }); drawRows(); } }, ico('plus'), 'Ajouter un thème')));
 
-  // rythme
   wrap.append(h('h2', {}, 'Rythme'), h('div', { class: 'card-box' },
     sw('Mode détox', '10 vidéos par série, pauses de 2 h, 4 h puis 8 h, 3 séries max par jour, noir et blanc, pas de boucle.', S.detox, v => S.detox = v),
     h('label', { class: 'f' }, 'Vidéos par série (1 à 100)'),
@@ -682,7 +741,6 @@ function settingsView() {
     live(h('input', { type: 'text', value: S.schedule.join(', ') }), el => { const sc = el.value.split(',').map(x => parseFloat(x)).filter(x => x > 0); S.schedule = sc.length ? sc : [1, 2, 3, 4, 6]; }),
     h('div', { class: 'small', style: 'margin-top:6px' }, 'Remise à zéro chaque jour à 5 h.')));
 
-  // filtres
   const blocked = h('div', { class: 'small' }, S.channelsBlocked.length ? `${S.channelsBlocked.length} chaîne(s) bloquée(s). ` : 'Aucune chaîne bloquée. ',
     S.channelsBlocked.length ? h('a', { href: '#', onclick: e => { e.preventDefault(); S.channelsBlocked = []; save(); show(settingsView); } }, 'Tout débloquer') : null);
   wrap.append(h('h2', {}, 'Filtres'), h('div', { class: 'card-box' },
@@ -693,18 +751,22 @@ function settingsView() {
     live(h('textarea', {}, S.block.join(', ')), el => { S.block = el.value.split(',').map(x => x.trim()).filter(Boolean); touchPool(); }),
     h('div', { style: 'margin-top:8px' }, blocked)));
 
-  // application
   wrap.append(h('h2', {}, 'Application'), h('div', { class: 'card-box' },
     h('div', { class: 'small' }, 'Version ' + VERSION + (IS_APK ? ' (appli Android)' : '')),
     h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: async e => {
       const b = e.currentTarget; b.disabled = true;
-      if (await checkUpdate()) { toast('Nouvelle version trouvée'); show(homeView); } else { toast('Tu as la dernière version'); b.disabled = false; }
+      if (await checkUpdate()) { toast('Nouvelle version trouvée'); go('profile'); } else { toast('Tu as la dernière version'); b.disabled = false; }
     } }, 'Vérifier les mises à jour'),
     h('button', { class: 'btn ghost', style: 'margin-top:10px;margin-left:8px', onclick: () => { S.onboarded = false; save(); show(() => onboardView(0)); } }, 'Refaire la présentation')));
-  return wrap;
+  return shell('profile', wrap);
 }
 
-show(S.onboarded ? homeView : onboardView);
+function greet() {
+  const n = S.profile.name.trim();
+  return h('div', { class: 'greet' }, avatar(36, () => go('profile')), h('div', {}, h('div', { class: 'small' }, 'Salut'), h('b', {}, n || 'toi')));
+}
+
+show(S.onboarded ? feedTab : onboardView);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 setTimeout(checkUpdate, 1500);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
