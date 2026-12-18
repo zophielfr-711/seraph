@@ -213,7 +213,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.11'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.12'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -875,7 +875,7 @@ function articleCard(a) {
 // ---------- créateurs et vérification ----------
 const SITE = 'https://zophielfr-711.github.io/seraph/';
 const REG_URL = IS_APK ? SITE + 'creators.json' : 'creators.json';
-const CONTACT_EMAIL = ''; // à renseigner pour recevoir les demandes de vérification par e-mail
+const CONTACT_EMAIL = 'overseer711.ascii@gmail.com'; // demandes de vérification
 const normUrl = u => { try { const x = new URL(u, location.href); x.hash = ''; return x.href.replace(/\/$/, ''); } catch { return ''; } };
 const httpsUrl = u => /^https:\/\//i.test(u || '') ? String(u) : '';
 const issueUrl = (title, body) => `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
