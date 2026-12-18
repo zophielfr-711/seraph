@@ -1,5 +1,8 @@
 # Publier une source (créateur)
 
+> Ce fichier décrit les sources de **créateurs** (publications, onglet Abonnements). Pour brancher des **vidéos** dans ton fil (chaîne YouTube, PeerTube, flux RSS), voir « Flux et connexions » dans le [LISEZMOI](README.md) ; pour brancher une API, voir [CONNECTORS.md](CONNECTORS.md).
+
+
 Une source Seraph est un fichier JSON public. Tu peux l'héberger où tu veux (GitHub Pages, ton site, un serveur). Aucune inscription, aucune validation : les gens s'abonnent en collant l'adresse du fichier dans **Abonnements > Créateurs**.
 
 ```json

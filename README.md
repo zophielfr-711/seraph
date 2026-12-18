@@ -6,30 +6,46 @@ Pas de compte, pas de serveur, pas de pub : tout tourne dans ton navigateur et t
 
 ## Utiliser
 
-Ouvre le site (GitHub Pages) : `https://zophielfr-711.github.io/seraph/`
+Ouvre le site (GitHub Pages) : `https://zophielfr-711.github.io/seraph/`, ou installe l'appli Android (plus bas).
 
-1. Choisis tes thèmes (science, espace, musique, danse, histoire…) et ajoutes-en.
-2. Colle ta clé YouTube dans **Réglages** (voir plus bas). Sans clé, seul PeerTube fonctionne.
+1. Choisis tes thèmes (science, espace, musique, danse, histoire…). Dans **Explorer**, tape quelques lettres (« ocea ») : Seraph propose « océan », etc. Appui long sur un thème pour régler quand il est proposé (heures, jours, selon ton comportement). Les thèmes que tu ajoutes se suppriment avec ✕.
+2. Branche tes sources dans **Explorer > Flux et connexions** (voir ci-dessous). Sans rien faire, PeerTube fonctionne déjà.
 3. Appuie sur **Commencer**.
+
+### Sources : un entonnoir
+
+```
+SOURCES    YouTube · PeerTube · Dailymotion · Odysee · flux RSS · tes connecteurs · articles
+   ↓
+FILTRES    pas de contenu IA · mots exclus · clickbait · thèmes sensibles protégés (18+) · âge max des vidéos
+   ↓
+PAUSES     séries limitées, pauses qui grandissent, mode détox
+   ↓
+TOI        tu scrolles moins
+```
+
+- **Plateformes** intégrées, avec un interrupteur chacune : YouTube (clé gratuite), PeerTube, Dailymotion, Odysee. Les trois dernières n'ont pas besoin de clé.
+- **Flux** : colle l'adresse d'une chaîne YouTube (`youtube.com/@nom`, sans clé), d'une instance PeerTube, ou d'un flux RSS/Atom avec des vidéos (Vimeo, Dailymotion, blogs…).
+- **Connecteurs** : un petit fichier JSON qui branche n'importe quelle API ouverte. Voir [CONNECTORS.md](CONNECTORS.md).
+- TikTok, Instagram et Facebook n'ont pas de flux ouvert : ils ne peuvent pas être branchés.
 
 ### Limites et pauses
 
-- Par défaut : 20 vidéos, puis 1 h de pause, 20 vidéos, 2 h, puis 3 h, 4 h, 6 h. Réglable.
+- Par défaut : 100 vidéos, puis 1 h de pause, 100 vidéos, 2 h, puis 3 h, 4 h, 6 h. Réglable (1 à 100 vidéos par série).
 - **Mode détox** : 10 vidéos, pauses de 2 h, 4 h puis 8 h, 3 séries maximum par jour, noir et blanc, pas de boucle.
 - Le compteur repart à zéro chaque jour à 5 h.
 - C'est un outil d'autodiscipline : effacer les données du site remet les pauses à zéro.
 
-### Obtenir une clé YouTube (gratuit, 5 minutes)
+### Connecter YouTube (gratuit, guidé)
 
-1. Va sur https://console.cloud.google.com et crée un projet.
-2. Active **YouTube Data API v3**.
-3. Identifiants → Créer des identifiants → **Clé API**.
-4. Restreins la clé à l'API YouTube Data v3 (et, si tu veux, à l'adresse du site).
-5. Colle-la dans Réglages. Elle reste dans ton navigateur et n'est envoyée qu'à Google.
+Touche **Connecter YouTube** (en haut du fil, ou Réglages, ou Flux et connexions). L'assistant ouvre pour toi chaque page de Google : te connecter, créer un projet « Seraph », activer YouTube Data API v3, créer une clé API. Puis **Coller ma clé** : Seraph lit le presse-papiers, vérifie la clé auprès de Google et active YouTube. Il existe le même assistant pour la clé facultative des résumés IA (Anthropic).
 
 ## Filtres
 
-Français uniquement, 90 secondes maximum, minimum de vues, liste de mots exclus (clickbait, storytime, réactions…), chaînes bloquables avec ✕. Le bouton 💡 garde les vidéos qui t'ont appris quelque chose.
+- **Sans contenu IA** (activé par défaut) : écarte les vidéos annoncées comme faites par IA (titre, description, chaîne). Ce n'est pas une vraie détection : une IA non déclarée peut passer, signale-la avec ⚑.
+- **Âge maximum** des vidéos (6 mois par défaut), pour ne pas retomber sur de vieilles vidéos oubliées.
+- Français, 90 secondes maximum, minimum de vues, liste de mots exclus (clickbait, storytime, réactions…), chaînes bloquables avec ✕. Le bouton 💡 garde les vidéos qui t'ont appris quelque chose.
+- **Thèmes sensibles** (alcool, drogues, sexe, insultes, violence) : jamais proposés dans les suggestions. Pour en ajouter un, il faut taper le mot en entier, confirmer un message et cocher « 18 ans ». Réservé aux adultes ; les mineurs déclarés en sont exclus. Seraph ne fournit aucune source adulte : tu choisis toi-même une instance PeerTube ou un connecteur.
 
 ## Installer sur téléphone
 

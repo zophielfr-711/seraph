@@ -6,7 +6,9 @@
 
 **Services externes.** Pour trouver et afficher des vidéos, l'appli contacte :
 - PeerTube, via Sepia Search (sepiasearch.org), et les instances PeerTube qui hébergent les vidéos ;
-- YouTube (API et lecteur), seulement si tu actives cette source et ajoutes ta clé ;
+- YouTube (API et lecteur), seulement si tu actives cette source et ajoutes ta clé (les flux de chaînes YouTube n'ont pas besoin de clé) ;
+- Dailymotion (api.dailymotion.com) et Odysee (lighthouse.odysee.com, api.na-backend.odysee.com), si tu actives ces plateformes ;
+- les flux, instances PeerTube et connecteurs que **tu** ajoutes toi-même (voir plus bas) ;
 - HAL (api.archives-ouvertes.fr), OpenAlex (api.openalex.org) et CNRS Le journal (lejournal.cnrs.fr), pour l'onglet Abonnements > Articles ;
 - Anthropic (api.anthropic.com), seulement si tu ajoutes ta propre clé IA dans les réglages : le texte de l'article que tu demandes à résumer lui est alors envoyé.
 
@@ -19,6 +21,10 @@ Ce n'est pas un outil médical et il ne remplace pas une aide. En France, le 311
 **Abonnements et likes.** Les chaînes suivies et les « j'aime » sont enregistrés sur ton téléphone uniquement.
 
 **Changements.** Quand ces règles changent, l'écran « Licence et vie privée » est affiché de nouveau et doit être accepté.
+
+## Flux, connecteurs et thèmes sensibles
+
+Les flux et connecteurs sont ajoutés par toi et enregistrés sur ton téléphone. Leurs serveurs voient ton adresse IP et les mots de tes thèmes. Seraph ne fournit aucune source adulte. Un thème ou un flux sensible (alcool, drogues, sexe, insultes, violence) demande une confirmation « 18 ans et plus » et reste caché des suggestions ; il est refusé aux mineurs déclarés. Le filtre « sans contenu IA » et les règles horaires fonctionnent sur ton téléphone, sans envoyer de données.
 
 ## Créateurs et sources ouvertes
 

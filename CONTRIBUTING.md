@@ -5,11 +5,11 @@ Merci de vouloir aider. Quelques règles pour garder le projet simple.
 - **Un seul fichier** : tout est dans `index.html`. Pas de framework, pas de build, pas de dépendance.
 - **Vie privée d'abord** : rien n'est envoyé à un serveur à nous. Les clés API et les réglages restent dans le navigateur de la personne.
 - **Anti-scroll** : toute nouveauté doit aider à scroller moins, pas plus. Pas de défilement infini, pas de notifications, pas de compteurs de likes.
-- **Contenu** : le projet vise des contenus en français, tous publics. Pas de contenu sexuellement explicite.
+- **Contenu** : le projet vise des contenus en français, tous publics. Le dépôt ne contient et n'accepte aucune source ni aucun contenu sexuellement explicite. L'utilisateur adulte peut brancher lui-même sa source (thème sensible + connecteur), derrière un message et une confirmation 18 ans.
 
 ## Idées bienvenues
 
-- De nouvelles sources de vidéos courtes avec une API publique et un lecteur intégrable.
+- De nouvelles sources de vidéos courtes avec une API publique et un lecteur intégrable : en général un connecteur JSON ([CONNECTORS.md](CONNECTORS.md)), ou une fonction `buildXxx` dans `index.html` si le JSON ne suffit pas.
 - De meilleurs filtres anti-clickbait et de meilleurs thèmes par défaut.
 - Des améliorations d'accessibilité et de l'interface sur téléphone.
 - Une liste partagée de chaînes de qualité par thème.

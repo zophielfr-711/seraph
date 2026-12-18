@@ -255,7 +255,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.32'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.33'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -317,7 +317,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.ra
 
 // ---------- state ----------
 const DEF = {
-  key: '', feeds: [], connectors: [], noAI: true, halo: false, eggDay: '', aiKey: '', follows: [], creators: [], likes: {}, adult: false, detox: false, onboarded: false, consent: null, personalize: false, learn: { themes: {}, channels: {}, recent: [] }, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
+  key: '', maxAgeDays: 180, feeds: [], connectors: [], noAI: true, halo: false, eggDay: '', aiKey: '', follows: [], creators: [], likes: {}, adult: false, detox: false, onboarded: false, consent: null, personalize: false, learn: { themes: {}, channels: {}, recent: [] }, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
   schedule: [1, 2, 3, 4, 6],            // pause (en h) après la série 1, 2, 3...
   block: ['storytime', 'story time', 'réaction', 'reaction', 'choquant', 'tu vas pas croire', "vous n'allez pas croire", 'histoire vraie', 'ia générée', 'ai generated', '😱', '🤯'],
   themes: [
@@ -403,7 +403,8 @@ async function buildYouTube(progress) {
     progress?.(`Recherche « ${t.name} » (${i + 1}/${themes.length})…`);
     const r = await api('search', {
       part: 'snippet', type: 'video', videoDuration: 'short', maxResults: 40, q: t.q + ' #shorts',
-      relevanceLanguage: 'fr', regionCode: 'FR', safeSearch: S.adult ? 'none' : 'moderate', videoEmbeddable: 'true'
+      relevanceLanguage: 'fr', regionCode: 'FR', safeSearch: S.adult ? 'none' : 'moderate', videoEmbeddable: 'true',
+      ...(S.maxAgeDays ? { publishedAfter: new Date(cutoffMs()).toISOString(), order: 'viewCount' } : {})
     });
     for (const it of r.items || []) if (!found.has(it.id.videoId)) found.set(it.id.videoId, t.name);
   }
@@ -428,7 +429,7 @@ async function buildPeerTube(progress) {
   for (const t of S.themes.filter(t => t.on)) {
     progress?.(`PeerTube « ${t.name} »…`);
     const u = new URL((t.host ? t.host.replace(/\/+$/, '') : 'https://sepiasearch.org') + '/api/v1/search/videos');
-    const p = { search: t.q, languageOneOf: 'fr', durationMax: S.maxSec, count: 40, sort: '-views', nsfw: (t.sensitive || S.adult) ? 'both' : 'false', isLive: 'false' };
+    const p = { search: t.q, languageOneOf: 'fr', durationMax: S.maxSec, count: 40, sort: '-views', ...(S.maxAgeDays ? { startDate: new Date(cutoffMs()).toISOString() } : {}), nsfw: (t.sensitive || S.adult) ? 'both' : 'false', isLive: 'false' };
     for (const [k, v] of Object.entries(p)) u.searchParams.set(k, v);
     let r; try { r = await fetch(u); } catch (e) { if (t.host) continue; throw e; }
     if (!r.ok) { if (t.host) continue; throw new Error('PeerTube ' + r.status); }
@@ -436,7 +437,7 @@ async function buildPeerTube(progress) {
       if (seen.has(v.uuid)) continue;
       seen.add(v.uuid);
       const ch = v.channel?.displayName || v.account?.displayName || '';
-      if (!v.embedUrl || v.duration < 8 || v.duration > S.maxSec) continue;
+      if (!v.embedUrl || v.duration < 8 || v.duration > S.maxSec || tooOld(v.publishedAt)) continue;
       if (clickbait(v.name, ch, v.description || v.truncatedDescription || '')) continue;
       out.push({ src: 'pt', dur: v.duration, id: v.uuid, embed: v.embedUrl, url: v.url, title: v.name, channel: ch, channelId: 'pt:' + (v.channel?.host || '') + (v.channel?.name || ''), theme: t.name });
     }
@@ -554,7 +555,7 @@ function rank(list) {
 }
 
 // ---------- licence et vie privée ----------
-const CONSENT_V = 4; // à augmenter quand les règles changent : l'écran est alors redemandé
+const CONSENT_V = 5; // à augmenter quand les règles changent : l'écran est alors redemandé
 const needConsent = () => !S.consent || S.consent.v < CONSENT_V;
 function consentView(next, again) {
   const sec = (t, ...p) => h('div', { class: 'card-box' }, h('b', {}, t), ...p.map(x => h('p', { class: 'small', style: 'margin:6px 0 0' }, x)));
@@ -577,7 +578,7 @@ function consentView(next, again) {
     h('p', { class: 'sub center' }, 'Quelques règles simples, en clair.'),
     sec('Licence', 'Seraph est un logiciel libre sous licence MIT : tu peux l’utiliser, le copier et le modifier. Le code est public sur github.com/zophielfr-711/seraph.'),
     sec('Tes données', 'Ton profil, ta photo, tes réglages et ce que tu regardes restent sur ton téléphone. Seraph n’a pas de serveur et ne reçoit rien.'),
-    sec('Services externes', 'Pour afficher des vidéos, l’appli contacte PeerTube, et YouTube si tu l’actives. Pour les articles, elle contacte HAL, OpenAlex et le CNRS. Les créateurs que tu suis sont hébergés par leurs auteurs, qui verront ton adresse IP. Si tu ajoutes une clé IA pour les résumés, le texte de l’article résumé est envoyé à Anthropic. Ces services voient ton adresse IP et ont leurs propres règles.'),
+    sec('Services externes', 'Pour afficher des vidéos, l’appli contacte PeerTube, et YouTube, Dailymotion ou Odysee si tu les actives. Les flux et connecteurs que tu ajoutes toi-même sont contactés aussi ; ceux pour adultes demandent une confirmation 18 ans. Pour les articles, elle contacte HAL, OpenAlex et le CNRS. Les créateurs que tu suis sont hébergés par leurs auteurs, qui verront ton adresse IP. Si tu ajoutes une clé IA pour les résumés, le texte de l’article résumé est envoyé à Anthropic. Ces services voient ton adresse IP et ont leurs propres règles.'),
     sec('Fil adapté (facultatif)', 'Seraph peut observer comment tu regardes : vidéos passées vite, gardées, durée. Il adapte alors ton fil à ce que tu aimes, y compris vers des contenus plus légers si tu passes vite sur tout. Tout reste sur ton téléphone. Tu peux le couper et tout effacer dans Profil, Réglages.',
       'Ça ne remplace pas une aide. Si ça ne va pas, parle à quelqu’un : en France, le 3114 répond 24 h sur 24.'),
     h('h2', {}, 'Ton âge'), h('p', { class: 'small', style: 'margin:0 0 8px' }, 'Seraph est conçu pour les 16 ans et plus. Avant 16 ans, l’accord d’un parent ou tuteur est nécessaire. Sans compte ni serveur, nous ne pouvons pas le vérifier : c’est une déclaration sur l’honneur.'),
@@ -968,6 +969,7 @@ function loadingView() {
   const spin = h('div', { class: 'spin' });
   const acts = h('div', { class: 'row', style: 'justify-content:center;display:none' },
     h('button', { class: 'btn', onclick: () => go('feed') }, 'Réessayer'),
+    !S.key ? h('button', { class: 'btn ghost', onclick: () => keyGuide(() => go('feed'), 'yt') }, 'Connecter YouTube') : '',
     h('button', { class: 'btn ghost', onclick: () => go('profile') }, 'Réglages'));
   (async () => {
     try {
@@ -1015,7 +1017,8 @@ function feedView() {
   const end = h('section', { class: 'card', 'data-i': list.length });
   cards.push(end);
   feed.append(...cards);
-  const top = h('div', { class: 'top' }, h('span', { class: 'pill live' }, 'Pour toi'), counter);
+  const ytBtn = !S.key ? h('button', { class: 'pill', style: 'background:linear-gradient(135deg,#8a4dff,#ff3d8b)', onclick: () => keyGuide(() => { toast('YouTube connecté : ça s’applique au prochain rafraîchissement.'); touchPool(); go('feed'); }, 'yt') }, '▶ Connecter YouTube') : null;
+  const top = h('div', { class: 'top' }, h('span', { class: 'pill live' }, 'Pour toi'), h('div', { class: 'row', style: 'gap:8px;flex-wrap:nowrap' }, ytBtn, counter));
   const counted = new Set();
   let cur = -1;
   let pending = -1, settleT = 0;
@@ -1075,6 +1078,12 @@ function feedView() {
 }
 
 // ---------- explorer ----------
+const cutoffMs = () => S.maxAgeDays ? Date.now() - S.maxAgeDays * 864e5 : 0;
+const tooOld = d => { const c = cutoffMs(), t = d ? new Date(d).getTime() : NaN; return !!c && !isNaN(t) && t < c; };
+const AGES = [[30, '1 mois'], [90, '3 mois'], [180, '6 mois'], [365, '1 an'], [730, '2 ans'], [0, 'Peu importe']];
+function ageSelect() {
+  return h('select', { onchange: e => { S.maxAgeDays = +e.target.value; save(); touchPool(); } }, ...AGES.map(([v, l]) => h('option', { value: v, selected: (S.maxAgeDays || 0) === v }, l)));
+}
 const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const TAGS = 'océan,mer,plage,vagues,surf,voile,plongée,poissons,dauphins,baleines,requins,récif,montagne,randonnée,escalade,ski,neige,forêt,champignons,fleurs,jardin,potager,arbres,oiseaux,chats,chiots,chevaux,insectes,abeilles,papillons,reptiles,serpents,nature,paysage,lever de soleil,coucher de soleil,étoiles,espace,planètes,astronomie,fusées,lune,météo,orages,volcans,séismes,glaciers,déserts,rivières,cascades,lacs,voyage,road trip,camping,vélo,moto,voiture,train,avion,bateau,architecture,villes,paris,bretagne,provence,alpes,corse,japon,italie,espagne,canada,afrique,cuisine,pâtisserie,pain,fromage,chocolat,café,thé,cocktails sans alcool,smoothies,recettes rapides,barbecue,végétarien,street food,musique,guitare,piano,batterie,violon,chant,rap,rock,jazz,classique,concert,danse,hip-hop,ballet,théâtre,cinéma,séries,animation,dessin,peinture,calligraphie,photographie,sculpture,origami,tricot,couture,bricolage,menuiserie,électronique,robots,programmation,jeux vidéo,échecs,jeux de société,magie,illusions,science,physique,chimie,biologie,mathématiques,expériences,microscope,dinosaures,préhistoire,histoire,archéologie,mythologie,philosophie,psychologie,langues,anglais,espagnol,lecture,livres,poésie,écriture,sport,football,basket,tennis,rugby,natation,course à pied,yoga,fitness,étirements,méditation,boxe,judo,skate,parkour,sommeil,santé,nutrition,bien-être,relaxation,motivation,productivité,apprentissage,études,orientation,métiers,entrepreneuriat,finances perso,écologie,recyclage,énergie,zéro déchet,animaux de ferme,vie à la campagne,humour,sketchs,improvisation,standup,drôle,satisfaisant,ASMR,time-lapse,astuces,lifehacks,décoration,rangement,minimalisme,mode,maquillage,coiffure,enfants,famille,parentalité,bébés,adolescents,seniors,amitié,bénévolat,solidarité,inventions,technologie,smartphones,espace-temps,intelligence,cerveau,mémoire,curiosités,records,faits insolites,documentaire,reportage,actualité,interviews,conférences,tutoriels'.split(',');
 const SENS = new Set(('alcool,alcools,biere,bieres,vodka,whisky,rhum,tequila,ivresse,cuite,beuverie,soul,saoul,drogue,drogues,cannabis,weed,marijuana,cocaine,heroine,lsd,ecstasy,mdma,opium,crack,meth,stupefiant,stupefiants,sexe,sex,sexy,sexuel,sexuelle,porno,porn,pornographie,xxx,erotique,erotisme,nu,nue,nus,nues,nudes,nsfw,onlyfans,hentai,fetish,fetichisme,bdsm,strip,striptease,insulte,insultes,injure,injures,clash,vulgaire,vulgarite,violence,violent,violents,bagarre,gore,meurtre,torture,massacre,sang,arme,armes').split(','));
@@ -1151,7 +1160,7 @@ function exploreView() {
   };
   add.addEventListener('input', showSugg);
   add.addEventListener('keydown', e => { if (e.key === 'Enter') addTheme(add.value); });
-  wrap.append(h('h1', {}, 'Explorer'), h('p', { class: 'sub' }, 'Touche pour choisir. Appui long sur un thème pour régler quand il est proposé.'), info, area,
+  wrap.append(h('h1', {}, 'Explorer'), h('div', { class: 'row', style: 'align-items:center;gap:10px;margin-bottom:10px;flex-wrap:nowrap' }, h('span', { class: 'small', style: 'white-space:nowrap' }, 'Vidéos de moins de'), ageSelect()), h('p', { class: 'sub' }, 'Touche pour choisir. Appui long sur un thème pour régler quand il est proposé.'), info, area,
     h('div', { class: 'row', style: 'margin-top:16px;flex-wrap:nowrap' }, add,
       h('button', { class: 'btn ghost', style: 'flex:none', onclick: () => addTheme(add.value) }, ico('plus'), 'Ajouter')), sugg,
     h('button', { class: 'btn ghost big', onclick: () => show(sourcesView) }, 'Flux et connexions (YouTube, PeerTube, RSS…)'));
@@ -1165,6 +1174,7 @@ function videoFromEntry(e, f) {
   const title = txt('title'), desc = stripHtml(txt('description') || txt('summary') || txt('media:description')).slice(0, 400);
   const linkEl = [...e.getElementsByTagName('link')].find(l => !l.getAttribute('rel') || l.getAttribute('rel') === 'alternate');
   const link = linkEl?.getAttribute('href') || linkEl?.textContent?.trim() || txt('guid');
+  if (tooOld(txt('published') || txt('pubDate') || txt('updated'))) return null;
   const base = { title, channel: f.name, channelId: 'feed:' + f.id, theme: f.name, dur: 30, desc, url: link };
   const yid = txt('yt:videoId') || (link.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) || [])[1];
   if (yid) return { ...base, src: 'yt', id: yid };
@@ -1182,7 +1192,7 @@ async function readFeed(f, nsfw) {
   if (f.type === 'peertube') {
     const u = new URL(f.url + '/api/v1/videos'); for (const [k, v] of Object.entries({ count: 40, sort: '-trending', languageOneOf: 'fr', nsfw: nsfw ? 'both' : 'false', isLive: 'false' })) u.searchParams.set(k, v);
     const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status);
-    return ((await r.json()).data || []).filter(v => v.uuid && v.duration >= 8).map(v => ({ src: 'pt', id: v.uuid, embed: f.url + '/videos/embed/' + v.uuid, url: f.url + '/w/' + v.uuid, title: v.name, channel: f.name, channelId: 'feed:' + f.id, theme: f.name, dur: v.duration, desc: v.description || '' }));
+    return ((await r.json()).data || [])  .filter(v => v.uuid && v.duration >= 8 && !tooOld(v.publishedAt)).map(v => ({ src: 'pt', id: v.uuid, embed: f.url + '/videos/embed/' + v.uuid, url: f.url + '/w/' + v.uuid, title: v.name, channel: f.name, channelId: 'feed:' + f.id, theme: f.name, dur: v.duration, desc: v.description || '' }));
   }
   const r = await fetch(f.url); if (!r.ok) throw new Error('HTTP ' + r.status);
   const doc = new DOMParser().parseFromString(await r.text(), 'text/xml');
@@ -1299,7 +1309,7 @@ async function buildDailymotion(progress) {
   for (const t of S.themes.filter(t => t.on && !t.sensitive)) {
     progress?.(`Dailymotion « ${t.name} »…`);
     const u = new URL('https://api.dailymotion.com/videos');
-    for (const [k, v] of Object.entries({ search: t.q, languages: 'fr', limit: 30, sort: 'relevance', shorter_than: Math.max(1, Math.ceil(S.maxSec / 60)), fields: 'id,title,duration,owner.screenname', flags: 'no_live', family_filter: 'true' })) u.searchParams.set(k, v);
+    for (const [k, v] of Object.entries({ search: t.q, languages: 'fr', limit: 30, sort: 'relevance', ...(S.maxAgeDays ? { created_after: Math.floor(cutoffMs() / 1000) } : {}), shorter_than: Math.max(1, Math.ceil(S.maxSec / 60)), fields: 'id,title,duration,owner.screenname', flags: 'no_live', family_filter: 'true' })) u.searchParams.set(k, v);
     const r = await fetch(u); if (!r.ok) throw new Error('Dailymotion ' + r.status);
     for (const v of (await r.json()).list || []) {
       if (seen.has(v.id) || v.duration < 8 || v.duration > S.maxSec) continue; seen.add(v.id);
@@ -1314,13 +1324,13 @@ async function buildOdysee(progress) {
   const out = [], seen = new Set();
   for (const t of S.themes.filter(t => t.on && !t.sensitive)) {
     progress?.(`Odysee « ${t.name} »…`);
-    const r = await fetch('https://lighthouse.odysee.com/search?' + new URLSearchParams({ s: t.q, size: 40, mediaType: 'video', nsfw: 'false', claimType: 'file' }));
+    const r = await fetch('https://lighthouse.odysee.com/search?' + new URLSearchParams({ s: t.q, size: 40, mediaType: 'video', nsfw: 'false', claimType: 'file', ...(S.maxAgeDays && S.maxAgeDays <= 365 ? { time_filter: S.maxAgeDays <= 7 ? 'thisweek' : S.maxAgeDays <= 31 ? 'thismonth' : 'thisyear' } : {}) }));
     if (!r.ok) throw new Error('Odysee ' + r.status);
     const ids = (await r.json()).map(x => x.claimId).filter(Boolean); if (!ids.length) continue;
     const c = await fetch('https://api.na-backend.odysee.com/api/v1/proxy?m=claim_search', { method: 'POST', body: JSON.stringify({ method: 'claim_search', params: { claim_ids: ids, page_size: 40, no_totals: true } }) });
     for (const it of (await c.json()).result?.items || []) {
       const d = it.value?.video?.duration || 0, ch = it.signing_channel?.name || '';
-      if (seen.has(it.claim_id) || d < 8 || d > S.maxSec || it.value?.stream_type !== 'video') continue; seen.add(it.claim_id);
+      if (seen.has(it.claim_id) || d < 8 || d > S.maxSec || it.value?.stream_type !== 'video' || tooOld((it.value?.release_time || it.timestamp) * 1000)) continue; seen.add(it.claim_id);
       const title = it.value.title || it.name; if (clickbait(title, ch, it.value.description || '')) continue;
       out.push({ src: 'pt', id: 'od' + it.claim_id, embed: 'https://odysee.com/$/embed/' + encodeURIComponent(it.name) + '/' + it.claim_id, url: 'https://odysee.com/' + encodeURIComponent(it.name) + ':' + it.claim_id.slice(0, 1), title, channel: ch, channelId: 'od:' + ch, theme: t.name, dur: d });
     }
@@ -1606,7 +1616,7 @@ function profileView() {
   if (updateReady()) wrap.append(h('div', { class: 'card-box accent' }, h('b', {}, 'Nouvelle version disponible'), h('div', { class: 'small' }, `Version ${latestVersion} (tu as la ${VERSION}).`),
     IS_APK ? h('a', { class: 'btn', style: 'margin-top:12px;text-decoration:none', href: apkUrl || 'https://github.com/' + REPO + '/releases/latest', target: '_blank', rel: 'noopener' }, ico('down'), 'Télécharger l’APK')
            : h('button', { class: 'btn', style: 'margin-top:12px', onclick: () => location.reload() }, 'Mettre à jour')));
-  if (S.sources.youtube && !S.key) wrap.append(h('div', { class: 'card-box warn' }, 'YouTube est ignoré tant que tu n’as pas collé une clé API dans les réglages.'));
+  if (!S.key) wrap.append(h('div', { class: 'card-box warn' }, h('div', {}, 'YouTube n’est pas connecté : sans clé, Seraph n’affiche que PeerTube, Dailymotion et Odysee.'), h('button', { class: 'btn', style: 'margin-top:10px', onclick: () => keyGuide(() => show(profileView), 'yt') }, 'Connecter YouTube (pas à pas)')));
   wrap.append(h('label', { class: 'card-box switch' }, h('input', { type: 'checkbox', checked: S.noAI, onchange: e => { S.noAI = e.target.checked; save(); touchPool(); } }),
     h('div', {}, h('b', {}, 'Sans contenu IA'), h('div', { class: 'small' }, 'Écarte les vidéos annoncées comme faites par IA (titre, description, chaîne). Une IA bien cachée peut passer : signale-la avec ⚑.'))));
   wrap.append(h('label', { class: 'card-box switch' }, h('input', { type: 'checkbox', checked: S.detox, onchange: e => { S.detox = e.target.checked; save(); show(profileView); } }),
@@ -1668,6 +1678,7 @@ function settingsView() {
     S.channelsBlocked.length ? h('a', { href: '#', onclick: e => { e.preventDefault(); S.channelsBlocked = []; save(); show(settingsView); } }, 'Tout débloquer') : null);
   wrap.append(h('h2', {}, 'Filtres'), h('div', { class: 'card-box' },
     sw('Contenu adulte', 'Désactive le filtre SafeSearch.', S.adult, v => { S.adult = v; touchPool(); }),
+    h('label', { class: 'f' }, 'Âge maximum des vidéos'), ageSelect(),
     h('label', { class: 'f' }, 'Vues minimum'),
     live(h('input', { type: 'number', value: S.minViews, min: 0 }), el => { S.minViews = +el.value || 0; touchPool(); }),
     h('label', { class: 'f' }, 'Mots à exclure (séparés par des virgules)'),
@@ -1696,6 +1707,7 @@ function greet() {
   return h('div', { class: 'greet' }, avatar(36, () => go('profile')), h('div', {}, h('div', { class: 'small' }, 'Salut'), h('b', {}, n || 'toi')));
 }
 
+if (S.poolV !== 2) { S.poolV = 2; S.pool.stale = true; save(); }
 cleanThemes();
 start();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

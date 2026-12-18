@@ -2,6 +2,11 @@
 
 L'APK est construit automatiquement par GitHub (fichier `.github/workflows/apk.yml`) : le site est emballé avec Capacitor, signé, puis ajouté à une Release.
 
+## Ce que le workflow ajoute
+
+- L'**icône** de l'appli vient du dossier `android-icons/` (une image par densité d'écran) et la couleur de fond est écrite dans `ic_launcher_background.xml`.
+- `capacitor.config.json` active `CapacitorHttp` : les requêtes de l'appli passent par Android et ne sont pas bloquées par les règles d'accès des sites (CORS). C'est ce qui permet de lire des flux RSS et des API que le navigateur refuserait.
+
 ## Une seule fois : créer ta clé de signature
 
 Cette clé doit rester la même pour toujours, sinon Android refuse les mises à jour. Garde-en une copie en lieu sûr (jamais dans le dépôt).
