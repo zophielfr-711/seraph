@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "Seraph",
+  "bio": "Le compte officiel : de petits conseils pour un écran plus calme.",
+  "topic": "Conseils",
+  "site": "https://github.com/zophielfr-711/seraph",
+  "posts": [
+    { "id": "1", "date": "2026-12-18", "title": "Un verre d'eau, une fenêtre", "text": "Entre deux séries, pose le téléphone, bois un verre d'eau et regarde dehors trente secondes. C'est tout. Ton attention te dira merci." },
+    { "id": "2", "date": "2026-12-17", "title": "La règle des dix minutes", "text": "Quand l'envie d'ouvrir une appli arrive sans raison, attends dix minutes en faisant autre chose. Si l'envie est toujours là, tu choisis en conscience. Souvent, elle est partie." },
+    { "id": "3", "date": "2026-12-16", "title": "Apprendre une chose par jour", "text": "Garde dans « Appris » une seule vidéo ou un seul article par jour, celui dont tu pourrais parler à quelqu'un ce soir. Mieux vaut un souvenir que cent défilements." },
+    { "id": "4", "date": "2026-12-15", "title": "Appelle quelqu'un", "text": "Un message vocal de trente secondes à un ami fait plus de bien que vingt vidéos de chats. Les deux, c'est encore mieux, dans cet ordre." }
+  ]
+}

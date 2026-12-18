@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "updated": "2026-12-18",
+  "creators": [
+    {
+      "name": "Seraph",
+      "topic": "Conseils",
+      "feed": "https://zophielfr-711.github.io/seraph/feeds/seraph.json",
+      "badge": "account",
+      "label": "Compte officiel",
+      "method": "Publié par le projet Seraph"
+    }
+  ]
+}

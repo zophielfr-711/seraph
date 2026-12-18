@@ -54,7 +54,7 @@ h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .row.sp{justify-content:space-between}
 label.f{display:block;margin:14px 0 6px;color:var(--muted);font-size:14px;font-weight:600}
-input[type=text],input[type=password],input[type=number],textarea{width:100%;padding:12px 14px;border-radius:12px;background:var(--surface2);border:0}
+input[type=text],input[type=password],input[type=number],input[type=url],textarea{width:100%;padding:12px 14px;border-radius:12px;background:var(--surface2);border:0}
 textarea{min-height:84px}
 a{color:var(--blue);font-weight:600;text-decoration:none}
 .small{font-size:13px;color:var(--muted)}
@@ -190,6 +190,20 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 .acard .acts .like{flex:none;width:46px;border-radius:12px;background:var(--surface2);color:var(--ink);display:grid;place-items:center}
 .acard .acts .like.on{background:#ff2d6f;color:#fff}
 .acard .acts .like .ico svg{width:20px;height:20px}
+.vbadge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;border-radius:99px;padding:3px 9px;background:var(--surface2);color:var(--muted)}
+.vbadge .ico svg{width:12px;height:12px;stroke-width:3}
+.vbadge.account{color:var(--ink)}
+.vbadge.profession{background:#0a84ff;color:#fff}
+.cre-head{display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.cre-head b{font-size:15px}
+.acard .acts .flag{flex:none;width:46px;border-radius:12px;background:var(--surface2);color:var(--muted);font-size:18px}
+.addrow{display:flex;gap:8px;margin:6px 0 10px}
+.addrow input{flex:1;min-width:0}
+.addrow .btn{flex:none}
+.step{display:flex;gap:12px;margin:10px 0;align-items:flex-start}
+.step i{flex:none;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--g1),var(--g2));color:#000;font-style:normal;font-weight:800;display:grid;place-items:center}
+.step p{margin:0;font-size:14px;line-height:1.45}
+.form{display:grid;gap:8px}
 </style>
 </head>
 <body>
@@ -198,7 +212,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.9'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.10'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -258,7 +272,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.ra
 
 // ---------- state ----------
 const DEF = {
-  key: '', aiKey: '', follows: [], likes: {}, adult: false, detox: false, onboarded: false, consent: null, personalize: false, learn: { themes: {}, channels: {}, recent: [] }, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
+  key: '', aiKey: '', follows: [], creators: [], likes: {}, adult: false, detox: false, onboarded: false, consent: null, personalize: false, learn: { themes: {}, channels: {}, recent: [] }, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
   schedule: [1, 2, 3, 4, 6],            // pause (en h) après la série 1, 2, 3...
   block: ['storytime', 'story time', 'réaction', 'reaction', 'choquant', 'tu vas pas croire', "vous n'allez pas croire", 'histoire vraie', 'ia générée', 'ai generated', '😱', '🤯'],
   themes: [
@@ -477,7 +491,7 @@ function rank(list) {
 }
 
 // ---------- licence et vie privée ----------
-const CONSENT_V = 2; // à augmenter quand les règles changent : l'écran est alors redemandé
+const CONSENT_V = 3; // à augmenter quand les règles changent : l'écran est alors redemandé
 const needConsent = () => !S.consent || S.consent.v < CONSENT_V;
 function consentView(next, again) {
   const sec = (t, ...p) => h('div', { class: 'card-box' }, h('b', {}, t), ...p.map(x => h('p', { class: 'small', style: 'margin:6px 0 0' }, x)));
@@ -488,7 +502,7 @@ function consentView(next, again) {
     h('p', { class: 'sub center' }, 'Quelques règles simples, en clair.'),
     sec('Licence', 'Seraph est un logiciel libre sous licence MIT : tu peux l’utiliser, le copier et le modifier. Le code est public sur github.com/zophielfr-711/seraph.'),
     sec('Tes données', 'Ton profil, ta photo, tes réglages et ce que tu regardes restent sur ton téléphone. Seraph n’a pas de serveur et ne reçoit rien.'),
-    sec('Services externes', 'Pour afficher des vidéos, l’appli contacte PeerTube, et YouTube si tu l’actives. Pour les articles, elle contacte HAL, OpenAlex et le CNRS. Si tu ajoutes une clé IA pour les résumés, le texte de l’article résumé est envoyé à Anthropic. Ces services voient ton adresse IP et ont leurs propres règles.'),
+    sec('Services externes', 'Pour afficher des vidéos, l’appli contacte PeerTube, et YouTube si tu l’actives. Pour les articles, elle contacte HAL, OpenAlex et le CNRS. Les créateurs que tu suis sont hébergés par leurs auteurs, qui verront ton adresse IP. Si tu ajoutes une clé IA pour les résumés, le texte de l’article résumé est envoyé à Anthropic. Ces services voient ton adresse IP et ont leurs propres règles.'),
     sec('Fil adapté (facultatif)', 'Seraph peut observer comment tu regardes : vidéos passées vite, gardées, durée. Il adapte alors ton fil à ce que tu aimes, y compris vers des contenus plus légers si tu passes vite sur tout. Tout reste sur ton téléphone. Tu peux le couper et tout effacer dans Profil, Réglages.',
       'Ça ne remplace pas une aide. Si ça ne va pas, parle à quelqu’un : en France, le 3114 répond 24 h sur 24.'),
     h('button', { class: 'btn big', onclick: () => accept(true) }, 'J’accepte, avec fil adapté'),
@@ -843,13 +857,114 @@ function articleCard(a) {
     h('h3', {}, a.title), h('p', {}, a.text.slice(0, 220) + (a.text.length > 220 ? '…' : '')), sum,
     h('div', { class: 'acts' }, like, btn, h('a', { class: 'btn', href: a.url, target: '_blank', rel: 'noopener' }, 'Lire en entier')));
 }
-let FMODE = 'articles', FTHEME = '';
+// ---------- créateurs et vérification ----------
+const SITE = 'https://zophielfr-711.github.io/seraph/';
+const REG_URL = IS_APK ? SITE + 'creators.json' : 'creators.json';
+const CONTACT_EMAIL = ''; // à renseigner pour recevoir les demandes de vérification par e-mail
+const normUrl = u => { try { const x = new URL(u, location.href); x.hash = ''; return x.href.replace(/\/$/, ''); } catch { return ''; } };
+const httpsUrl = u => /^https:\/\//i.test(u || '') ? String(u) : '';
+const issueUrl = (title, body) => `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
+async function loadRegistry() {
+  try { const c = JSON.parse(localStorage.getItem('seraph-registry') || 'null'); if (c && Date.now() - c.ts < 6 * 3600e3) return c.list; } catch {}
+  try {
+    const j = await getJSON(REG_URL), list = (j.creators || []).filter(c => c.feed && c.name);
+    try { localStorage.setItem('seraph-registry', JSON.stringify({ ts: Date.now(), list })); } catch {}
+    return list;
+  } catch { return []; }
+}
+const verifiedAs = (feed, reg) => reg.find(c => normUrl(c.feed) === normUrl(feed)) || null;
+function badge(v) {
+  if (!v) return h('span', { class: 'vbadge none' }, 'Non vérifié');
+  return h('span', { class: 'vbadge ' + (v.badge === 'profession' ? 'profession' : 'account') }, ico('check'), v.badge === 'profession' ? 'Profession vérifiée · ' + String(v.label || '') : 'Compte vérifié');
+}
+async function fetchFeed(url) {
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  if (j.version !== 1 || !Array.isArray(j.posts)) throw new Error('Format inconnu');
+  return {
+    name: String(j.name || '').slice(0, 60) || 'Sans nom', bio: String(j.bio || '').slice(0, 200), topic: String(j.topic || 'Créateur').slice(0, 30),
+    posts: j.posts.slice(0, 30).map(q => ({ id: String(q.id || q.url || q.title).slice(0, 80), title: String(q.title || '').slice(0, 140), text: String(q.text || '').slice(0, 1200), image: httpsUrl(q.image), url: httpsUrl(q.url), date: String(q.date || '').slice(0, 10) }))
+      .filter(q => q.title && !S.block.some(w => (q.title + ' ' + q.text).toLowerCase().includes(w)))
+  };
+}
+function okFeedUrl(u) { try { const x = new URL(u); return x.protocol === 'https:' || x.hostname === 'localhost' || x.hostname === '127.0.0.1'; } catch { return false; } }
+function creatorPost(p, c, v) {
+  const lid = hashId(c.feed + p.id);
+  const like = h('button', { class: 'like' + (S.likes[lid] ? ' on' : ''), 'aria-label': 'J’aime', onclick: e => {
+    const on = !S.likes[lid]; if (on) { S.likes[lid] = 1; if (S.personalize) S.learn.themes[c.topic] = clampScore((S.learn.themes[c.topic] || 0) + 2); } else delete S.likes[lid];
+    save(); e.currentTarget.classList.toggle('on', on);
+  } }, ico('heart'));
+  return h('article', { class: 'acard' },
+    h('div', { class: 'cre-head' }, h('b', {}, c.name), badge(v)),
+    h('div', { class: 'meta' }, h('i', {}, c.topic), p.date),
+    p.image ? h('img', { src: p.image, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : null,
+    h('h3', {}, p.title), h('p', {}, p.text),
+    h('div', { class: 'acts' }, like,
+      p.url ? h('a', { class: 'btn', href: p.url, target: '_blank', rel: 'noopener noreferrer' }, 'Voir') : h('span', { style: 'flex:1' }),
+      h('a', { class: 'btn flag ghost', 'aria-label': 'Signaler', title: 'Signaler', href: issueUrl('Signalement : ' + c.name, `Source : ${c.feed}\nPublication : ${p.title}\nMotif (harcèlement, promesse de santé, publicité cachée, autre) :\n`), target: '_blank', rel: 'noopener' }, '⚑')));
+}
+async function creatorsPane(body) {
+  const reg = await loadRegistry();
+  const addInp = h('input', { type: 'url', placeholder: 'Adresse d’une source (https://…)', inputmode: 'url' });
+  const note = h('p', { class: 'small', style: 'margin:0 0 10px' }, 'Une source est hébergée par son auteur, pas par Seraph : son serveur verra ton adresse IP. Seules les sources avec un badge ont été vérifiées.');
+  const add = async (url, name) => {
+    url = url.trim();
+    if (!okFeedUrl(url)) { toast('Adresse invalide (https obligatoire)'); return; }
+    if (S.creators.some(c => normUrl(c.feed) === normUrl(url))) { toast('Déjà suivi'); return; }
+    try { const f = await fetchFeed(url); S.creators.push({ feed: url, name: name || f.name }); save(); toast('Tu suis ' + (name || f.name)); show(followView); }
+    catch { toast('Impossible de lire cette source'); }
+  };
+  body.replaceChildren(h('div', { class: 'addrow' }, addInp, h('button', { class: 'btn', onclick: () => add(addInp.value) }, 'Suivre')), note);
+  // découvrir : comptes vérifiés pas encore suivis
+  const disc = reg.filter(c => !S.creators.some(x => normUrl(x.feed) === normUrl(c.feed)));
+  if (disc.length) body.append(h('h2', {}, 'À découvrir'), ...disc.map(c => h('div', { class: 'card-box' },
+    h('div', { class: 'cre-head' }, h('b', {}, c.name), badge(c)), h('div', { class: 'small' }, c.topic + (c.method ? ' · ' + c.method : '')),
+    h('button', { class: 'btn', style: 'margin-top:10px', onclick: () => add(c.feed, c.name) }, 'Suivre'))));
+  // fil des créateurs suivis
+  if (S.creators.length) {
+    const list = h('div', {}, h('p', { class: 'sub' }, 'Chargement…'));
+    body.append(h('h2', {}, 'Mes créateurs'), h('div', { class: 'chips' }, S.creators.map(c => h('span', { class: 'chip' }, c.name, h('button', { class: 'u', 'aria-label': 'Ne plus suivre', onclick: () => { S.creators = S.creators.filter(x => x.feed !== c.feed); save(); show(followView); } }, '×')))), list);
+    const res = await Promise.allSettled(S.creators.map(async c => ({ c, f: await fetchFeed(c.feed) })));
+    const posts = [];
+    res.forEach(r => { if (r.status === 'fulfilled') { const { c, f } = r.value, v = verifiedAs(c.feed, reg); f.posts.forEach(p => posts.push({ p, c: { feed: c.feed, name: f.name, topic: f.topic }, v })); } });
+    posts.sort((a, b) => b.p.date.localeCompare(a.p.date));
+    list.replaceChildren(...(posts.length ? posts.slice(0, 40).map(x => creatorPost(x.p, x.c, x.v)) : [h('p', { class: 'sub' }, 'Aucune publication pour le moment.')]));
+  }
+  body.append(h('div', { class: 'row', style: 'margin:18px 0 6px' }, h('button', { class: 'btn ghost', style: 'flex:1', onclick: () => show(creatorGuideView) }, 'Devenir créateur')));
+}
+function creatorGuideView() {
+  const f = { name: h('input', { type: 'text', placeholder: 'Ton nom ou pseudo', maxLength: 60 }), job: h('input', { type: 'text', placeholder: 'Ton métier ou ton sujet (ex. chirurgien-dentiste, voyage)', maxLength: 80 }),
+    feed: h('input', { type: 'url', placeholder: 'Adresse de ta source (https://…)' }), proof: h('input', { type: 'url', placeholder: 'Lien LinkedIn ou site (facultatif)' }) };
+  const send = () => {
+    if (!f.name.value.trim() || !f.feed.value.trim()) { toast('Nom et adresse de la source obligatoires'); return; }
+    const body = `Nom : ${f.name.value}\nMétier / sujet : ${f.job.value}\nSource : ${f.feed.value}\nLien de preuve : ${f.proof.value}\n\nN’envoie AUCUN document ici (ce message est public). Le justificatif sera demandé en privé.`;
+    if (CONTACT_EMAIL) location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Vérification Seraph : ' + f.name.value)}&body=${encodeURIComponent(body)}`;
+    else window.open(issueUrl('Demande de vérification : ' + f.name.value, body), '_blank', 'noopener');
+  };
+  const step = (n, t) => h('div', { class: 'step' }, h('i', {}, n), h('p', {}, t));
+  return shell('follow', h('div', { class: 'page' },
+    h('div', { class: 'row sp' }, h('h1', {}, 'Devenir créateur'), h('button', { class: 'btn ghost', onclick: () => go('follow') }, 'Retour')),
+    h('p', { class: 'sub' }, 'Partage du contenu positif et utile : voyage, conseils, savoir-faire, bien-être.'),
+    h('h2', {}, 'Publier'), step(1, 'Crée un fichier JSON avec tes publications (modèle dans FEEDS.md sur GitHub).'), step(2, 'Héberge-le où tu veux : GitHub Pages, ton site. Aucune inscription chez Seraph.'), step(3, 'Donne l’adresse à ton public : il la colle dans Abonnements > Créateurs.'),
+    h('h2', {}, 'Les badges'),
+    h('div', { class: 'card-box' }, badge({ badge: 'account' }), h('div', { class: 'small', style: 'margin-top:6px' }, 'Tu contrôles bien ce compte, ce site ou ce profil. Ça ne prouve pas ton métier.')),
+    h('div', { class: 'card-box' }, badge({ badge: 'profession', label: 'Chirurgien-dentiste' }), h('div', { class: 'small', style: 'margin-top:6px' }, 'En plus, un justificatif a été relu : carte ou ordre professionnel, diplôme, registre officiel. Il n’est ni publié ni conservé.')),
+    h('h2', {}, 'Demander une vérification'),
+    h('div', { class: 'form' }, f.name, f.job, f.feed, f.proof, h('button', { class: 'btn', onclick: send }, 'Envoyer la demande')),
+    h('p', { class: 'small' }, 'Aucun document dans la demande : elle est publique. Le justificatif te sera demandé en privé, relu puis supprimé.'),
+    h('h2', {}, 'Charte'),
+    h('div', { class: 'card-box small' }, ['Contenu utile et bienveillant.', 'Pas de harcèlement, de moquerie, de haine ni de polémique.', 'Pas de promesse de guérison ni de conseil médical individuel : un conseil de santé reste général.', 'Partenariats et publicités signalés.', 'Pas de photo de personnes sans leur accord.', 'Un badge peut être retiré après signalement.'].map(t => h('div', { style: 'margin:4px 0' }, '• ' + t)))));
+}
+
+let FMODE = 'creators', FTHEME = '';
 function followView() {
   const wrap = h('div', { class: 'page' }, greet(), h('h1', {}, 'Abonnements'));
-  const seg = h('div', { class: 'seg' }, [['videos', 'Vidéos'], ['articles', 'Articles']].map(([k, l]) => h('button', { class: k === FMODE ? 'on' : '', onclick: () => { FMODE = k; show(followView); } }, l)));
+  const seg = h('div', { class: 'seg' }, [['creators', 'Créateurs'], ['videos', 'Vidéos'], ['articles', 'Articles']].map(([k, l]) => h('button', { class: k === FMODE ? 'on' : '', onclick: () => { FMODE = k; show(followView); } }, l)));
   const body = h('div', {});
   wrap.append(seg, body);
-  if (FMODE === 'videos') {
+  if (FMODE === 'creators') creatorsPane(body);
+  else if (FMODE === 'videos') {
     const chips = h('div', { class: 'chips' }, S.follows.map(f => h('span', { class: 'chip' }, '@' + f.name, h('button', { class: 'u', 'aria-label': 'Ne plus suivre', onclick: () => { S.follows = S.follows.filter(x => x.id !== f.id); save(); show(followView); } }, '×'))));
     const vids = S.pool.videos.filter(v => S.follows.some(f => f.id === v.channelId)).slice(0, 40);
     const grid = h('div', { class: 'grid2' });

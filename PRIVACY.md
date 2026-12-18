@@ -19,3 +19,16 @@ Ce n'est pas un outil médical et il ne remplace pas une aide. En France, le 311
 **Abonnements et likes.** Les chaînes suivies et les « j'aime » sont enregistrés sur ton téléphone uniquement.
 
 **Changements.** Quand ces règles changent, l'écran « Licence et vie privée » est affiché de nouveau et doit être accepté.
+
+## Créateurs et sources ouvertes
+
+Tu peux suivre une source publiée par un créateur (voir [FEEDS.md](FEEDS.md)). Ces sources sont hébergées par leur auteur, pas par Seraph : leur serveur voit ton adresse IP et les images qu'elles affichent viennent de leur hébergeur. L'appli prévient avant chaque ajout. Une liste de comptes vérifiés ([VERIFY.md](VERIFY.md)) est lue sur le site officiel de Seraph.
+
+## Charte des créateurs
+
+- Contenu utile et bienveillant : voyage, conseils, savoir-faire, bien-être, culture.
+- Pas de harcèlement, de moquerie, de haine ni de polémique.
+- Pas de promesse de guérison ni de conseil médical individuel : un conseil de santé reste général.
+- Les partenariats et publicités sont signalés.
+- Pas de photo de personnes sans leur accord.
+- Les signalements sont examinés ; un badge peut être retiré à tout moment.
