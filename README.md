@@ -29,11 +29,24 @@ TOI        tu scrolles moins
 - **Connecteurs** : un petit fichier JSON qui branche n'importe quelle API ouverte. Voir [CONNECTORS.md](CONNECTORS.md).
 - TikTok, Instagram et Facebook n'ont pas de flux ouvert : ils ne peuvent pas être branchés.
 
+### Publier une vidéo
+
+**Abonnements > Publier une vidéo** : connecte-toi à ton compte PeerTube (gratuit, libre ; [trouver une instance](https://joinpeertube.org/instances)), choisis ta chaîne, une vidéo, un titre, coche les deux cases (droits et charte) et publie. Seraph n'héberge rien : la vidéo va sur ton instance, et peut ensuite être suivie dans Seraph en collant l'adresse de ta chaîne dans « Flux et connexions ». Ton mot de passe sert une fois, n'est pas enregistré et ne va qu'à l'instance choisie. Réservé aux personnes qui n'ont pas besoin d'accord parental.
+
+### Rapidité
+
+Les vidéos PeerTube sont lues directement (lecteur de l'appli) et les 2 suivantes sont préchargées : le démarrage est presque immédiat. Si un fichier ne peut pas être lu, l'appli bascule sur le lecteur du site. L'**Entonnoir** (Explorer) mesure la vitesse de démarrage de chaque source ; les sources lentes passent en fin de fil.
+
+### Qualité
+
+Chaque vidéo reçoit une note : popularité, avis positifs, format vertical (le fil est en 9:16), fraîcheur, chaînes de [`lists.json`](lists.json) (`good` bonus, `bad` écartées, `ai` écartées si le filtre IA est actif). Les vidéos les mieux notées passent d'abord, avec une vidéo de découverte sur cinq. Pour YouTube, le marquage « contenu synthétique » de l'API est aussi utilisé quand il existe.
+
 ### Limites et pauses
 
 - Par défaut : 100 vidéos, puis 1 h de pause, 100 vidéos, 2 h, puis 3 h, 4 h, 6 h. Réglable (1 à 100 vidéos par série).
 - **Mode détox** : 10 vidéos, pauses de 2 h, 4 h puis 8 h, 3 séries maximum par jour, noir et blanc, pas de boucle.
 - Le compteur repart à zéro chaque jour à 5 h.
+- Pendant une pause, « Respirer une minute » propose un exercice guidé. **Entonnoir** montre aussi ton bilan de la semaine.
 - C'est un outil d'autodiscipline : effacer les données du site remet les pauses à zéro.
 
 ### Connecter YouTube (gratuit, guidé)

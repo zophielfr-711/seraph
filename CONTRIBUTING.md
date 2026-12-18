@@ -14,6 +14,10 @@ Merci de vouloir aider. Quelques règles pour garder le projet simple.
 - Des améliorations d'accessibilité et de l'interface sur téléphone.
 - Une liste partagée de chaînes de qualité par thème.
 
+## Listes partagées
+
+[`lists.json`](lists.json) contient trois listes de noms de chaînes : `ai` (chaînes de contenu généré par IA, écartées quand le filtre est actif), `good` (chaînes de qualité, favorisées), `bad` (écartées). Propose un ajout par pull request en indiquant une preuve (lien, capture) : pas de liste sans justification.
+
 ## Proposer un changement
 
 1. Ouvre une *issue* pour en parler, sauf pour une petite correction.

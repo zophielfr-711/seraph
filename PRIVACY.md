@@ -22,6 +22,10 @@ Ce n'est pas un outil médical et il ne remplace pas une aide. En France, le 311
 
 **Changements.** Quand ces règles changent, l'écran « Licence et vie privée » est affiché de nouveau et doit être accepté.
 
+## Publier une vidéo
+
+Si tu publies une vidéo, ton identifiant, ton mot de passe (une seule fois, pas enregistré) et la vidéo sont envoyés à l'instance PeerTube que tu as choisie, qui applique ses propres règles. Seraph n'en garde rien. Les mesures de vitesse de démarrage, le bilan de la semaine et les chiffres de l'entonnoir restent sur ton téléphone.
+
 ## Flux, connecteurs et thèmes sensibles
 
 Les flux et connecteurs sont ajoutés par toi et enregistrés sur ton téléphone. Leurs serveurs voient ton adresse IP et les mots de tes thèmes. Seraph ne fournit aucune source adulte. Un thème ou un flux sensible (alcool, drogues, sexe, insultes, violence) demande une confirmation « 18 ans et plus » et reste caché des suggestions ; il est refusé aux mineurs déclarés. Le filtre « sans contenu IA » et les règles horaires fonctionnent sur ton téléphone, sans envoyer de données.
