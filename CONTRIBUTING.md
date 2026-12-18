@@ -19,3 +19,7 @@ Merci de vouloir aider. Quelques règles pour garder le projet simple.
 1. Ouvre une *issue* pour en parler, sauf pour une petite correction.
 2. Fais un *fork*, modifie `index.html`, teste avec `python3 -m http.server` puis ouvre `http://localhost:8000/?fast`.
 3. Ouvre une *pull request* qui explique ce qui change et pourquoi.
+
+## Nouvelle version
+
+Quand tu changes `index.html`, change aussi la ligne `const VERSION = '...'` en haut du script. C'est ce qui déclenche le message « Nouvelle version disponible » chez les utilisateurs.

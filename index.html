@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Seraph</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0d10">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#0b0d10;color:#e8eaed;font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -62,6 +68,7 @@ a{color:#7fe3d8}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
+const VERSION = '2026-12-18.2'; // à changer à chaque nouvelle version
 const FAST = new URLSearchParams(location.search).has('fast'); // test: heures -> secondes
 const UNIT = FAST ? 1000 : 3600000;
 function h(tag, props, ...kids) {
@@ -193,7 +200,7 @@ async function buildDailymotion(progress) {
   for (const t of S.themes.filter(t => t.on)) {
     progress?.(`Dailymotion « ${t.name} »…`);
     const u = new URL('https://api.dailymotion.com/videos');
-    const p = { search: t.q, languages: 'fr', shorter_than: 2, limit: 30, sort: 'visited', family_filter: S.adult ? 0 : 1, fields: 'id,title,duration,views_total,owner.id,owner.screenname,language' };
+    const p = { search: t.q, languages: 'fr', shorter_than: 2, limit: 30, sort: 'visited', family_filter: S.adult ? 0 : 1, fields: 'id,title,duration,views_total,owner.id,owner.screenname,language,allow_embed,embed_url' };
     for (const [k, v] of Object.entries(p)) u.searchParams.set(k, v);
     const r = await fetch(u);
     if (!r.ok) throw new Error('Dailymotion ' + r.status);
@@ -201,10 +208,10 @@ async function buildDailymotion(progress) {
       if (seen.has(v.id)) continue;
       seen.add(v.id);
       const ch = v['owner.screenname'] || '';
-      if (v.duration > S.maxSec || (v.views_total || 0) < Math.floor(S.minViews / 5)) continue;
+      if (!v.allow_embed || v.duration < 8 || v.duration > S.maxSec || (v.views_total || 0) < Math.floor(S.minViews / 5)) continue;
       if (v.language && v.language !== 'fr') continue;
       if (clickbait(v.title, ch)) continue;
-      out.push({ src: 'dm', id: v.id, title: v.title, channel: ch, channelId: 'dm:' + v['owner.id'], theme: t.name });
+      out.push({ src: 'dm', embed: v.embed_url, id: v.id, title: v.title, channel: ch, channelId: 'dm:' + v['owner.id'], theme: t.name });
     }
   }
   return out;
@@ -244,6 +251,18 @@ function loadYT() {
 }
 function killPlayer() { try { player?.destroy(); } catch {} player = null; }
 
+// ---------- mises à jour ----------
+let latestVersion = null;
+async function checkUpdate() {
+  try {
+    const r = await fetch('index.html?_=' + Date.now(), { cache: 'no-store' });
+    const m = /const VERSION = '([^']+)'/.exec(await r.text());
+    latestVersion = m ? m[1] : null;
+  } catch { /* hors ligne */ }
+  return !!latestVersion && latestVersion !== VERSION;
+}
+const updateReady = () => !!latestVersion && latestVersion !== VERSION;
+
 // ---------- views ----------
 let timers = [];
 function show(view) {
@@ -279,6 +298,7 @@ function homeView() {
   const wrap = h('div', { class: 'page' });
   const lock = lockedUntil();
   wrap.append(h('h1', {}, 'Seraph'), h('p', { class: 'sub' }, 'Des shorts en français, sur les thèmes que tu choisis. Des pauses de plus en plus longues.'));
+  if (updateReady()) wrap.append(h('div', { class: 'card-box', style: 'border-color:#1fb5a8' }, h('div', {}, '✨ Nouvelle version disponible'), h('button', { class: 'btn', style: 'margin-top:10px', onclick: () => location.reload() }, 'Mettre à jour')));
   if (location.protocol === 'file:') wrap.append(h('div', { class: 'card-box warn' }, 'Cette page est ouverte comme un fichier : YouTube refusera de lire les vidéos. Lance-la via un petit serveur ou un hébergement (voir LISEZMOI.md).'));
   if (S.sources.youtube && !S.key) wrap.append(h('div', { class: 'card-box warn' }, 'YouTube est ignoré tant que tu n’as pas collé une clé API dans les réglages (gratuit). Dailymotion marche sans clé.'));
   if (lock) { wrap.append(h('div', { class: 'card-box' }, lockView(() => show(homeView)))); }
@@ -376,7 +396,7 @@ function feedView() {
       counted.add(v.id); S.use.shown++; S.seen.push(v.id); S.seen = S.seen.slice(-800); save(); setCounter();
     }
     if (v.src === 'dm') {
-      cards[i].querySelector('.slot').replaceChildren(h('iframe', { src: `https://www.dailymotion.com/embed/video/${v.id}?autoplay=1&queue-enable=false&sharing-enable=false&ui-logo=0`, allow: 'autoplay; fullscreen; picture-in-picture', allowfullscreen: 'true' }));
+      cards[i].querySelector('.slot').replaceChildren(h('iframe', { src: (v.embed || 'https://geo.dailymotion.com/player.html?video=' + v.id) + '&mute=0&autoplay=true', allow: 'autoplay; fullscreen; picture-in-picture', allowfullscreen: 'true' }));
       return;
     }
     await loadYT();
@@ -434,6 +454,12 @@ function settingsView() {
     h('label', { class: 'f' }, 'Vidéos par série'), batch,
     h('label', { class: 'f' }, 'Pauses en heures après la série 1, 2, 3… (la dernière valeur se répète)'), sched,
     h('div', { class: 'small' }, 'Ex. « 1, 2, 3, 4, 6 » : 20 vidéos, 1 h de pause, 20 vidéos, 2 h de pause, etc. Remise à zéro chaque jour à 5 h.'),
+    h('h2', {}, 'Application'),
+    h('div', { class: 'small' }, 'Version ' + VERSION),
+    h('button', { class: 'btn ghost', style: 'margin-top:8px', onclick: async e => {
+      e.currentTarget.disabled = true;
+      if (await checkUpdate()) { toast('Nouvelle version trouvée'); show(homeView); } else { toast('Tu as la dernière version'); e.currentTarget.disabled = false; }
+    } }, 'Vérifier les mises à jour'),
     h('h2', {}, 'Filtres'),
     h('label', { class: 'f' }, 'Vues minimum'), minViews,
     h('label', { class: 'f' }, 'Mots à exclure (séparés par des virgules)'), block,
@@ -453,6 +479,9 @@ function settingsView() {
 }
 
 show(homeView);
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+setTimeout(checkUpdate, 1500);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 </script>
 </body>
 </html>

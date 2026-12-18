@@ -31,6 +31,10 @@ Ouvre le site (GitHub Pages) : `https://zophielfr-711.github.io/seraph/`
 
 Français uniquement, 90 secondes maximum, minimum de vues, liste de mots exclus (clickbait, storytime, réactions…), chaînes bloquables avec ✕. Le bouton 💡 garde les vidéos qui t'ont appris quelque chose.
 
+## Installer sur téléphone
+
+Ouvre le site dans Chrome (Android) ou Safari (iPhone), puis menu → **Ajouter à l’écran d’accueil** / **Installer l’application**. L’appli se met à jour toute seule : quand une nouvelle version existe, un message apparaît sur l’accueil, et **Réglages → Vérifier les mises à jour** force la vérification.
+
 ## Tester les pauses
 
 Ajoute `?fast` à l'adresse : une « heure » dure alors une seconde.
