@@ -212,7 +212,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 .ring.spin{animation:ringspin 1s linear 3}
 @keyframes ringspin{to{transform:rotate(360deg)}}
 .ring.spin .avatar{animation:ringspin 1s linear 3 reverse}
-.loader{position:absolute;inset:0;z-index:3;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;transition:opacity .4s}
+.loader{position:absolute;inset:0;z-index:3;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;transition:opacity .9s}
 .loader.out{opacity:0;pointer-events:none}
 .lc-msg{position:absolute;left:0;right:0;top:11%;padding:0 28px;text-align:center;font:700 19px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;color:#111;opacity:0;transform:translateY(-6px);transition:opacity .6s,transform .6s}
 .lc-msg.on{opacity:1;transform:none}
@@ -242,7 +242,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.20'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.21'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -614,7 +614,7 @@ function loaderEl() {
   cat.addEventListener('click', () => { sleepy(); if (asleep) return; cat.classList.remove('hop'); void cat.getBoundingClientRect(); cat.classList.add('hop'); toast(say[n++ % say.length]); });
   return root;
 }
-const hideLoader = l => { if (!l.isConnected || l.classList.contains('out')) return; l.classList.add('out'); setTimeout(() => l.remove(), 450); };
+const hideLoader = l => { if (!l.isConnected || l.classList.contains('out')) return; l.classList.add('out'); setTimeout(() => l.remove(), 950); };
 let warm = [];
 const clearWarm = () => { warm.forEach(w => w.remove()); warm = []; };
 const PT_Q = '?title=0&warningTitle=0&peertubeLink=0&p2p=0';
@@ -885,7 +885,7 @@ function feedView() {
       const q = PT_Q + '&autoplay=1&muted=0' + (S.detox ? '' : '&loop=1');
       const warmed = warm.length > 0, ld = loaderEl();
       const fr = h('iframe', { src: v.embed + q, allow: 'autoplay; fullscreen; picture-in-picture', sandbox: 'allow-same-origin allow-scripts allow-popups allow-presentation' });
-      fr.addEventListener('load', () => setTimeout(() => hideLoader(ld), warmed ? 700 : 1300));
+      fr.addEventListener('load', () => setTimeout(() => hideLoader(ld), warmed ? 2200 : 3600));
       setTimeout(() => hideLoader(ld), 9000);
       cards[i].querySelector('.slot').replaceChildren(fr, ld);
       warmNext(list, i);
