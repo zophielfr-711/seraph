@@ -260,7 +260,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.37'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.38'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -1102,12 +1102,16 @@ function onboardView(step = 0) {
   return wrap;
 }
 
+let bgBusy = false;
+function refreshBg() { if (bgBusy) return; bgBusy = true; buildPool().catch(() => {}).finally(() => { bgBusy = false; }); }
 // ---------- accueil = le fil vidéo ----------
 function feedTab() {
   roll();
   if (lockedUntil()) return pauseScreen();
   if (BS() - S.use.shown <= 0) { startLock(); return pauseScreen(); }
-  if (S.pool.stale || !available().length || Date.now() - S.pool.ts > 20 * 3600e3) return loadingView();
+  const age = Date.now() - S.pool.ts;
+  if (S.pool.stale || !available().length || age > 72 * 3600e3) return loadingView(); // thèmes changés, fil vide ou très vieux : on recharge devant toi
+  if (age > 20 * 3600e3) refreshBg(); // sinon on montre tout de suite le fil gardé et on le renouvelle en coulisses
   return feedView();
 }
 function loadingView() {
@@ -1132,6 +1136,7 @@ function loadingView() {
 function feedView() {
   const need = BS() - S.use.shown;
   const list = demoteSlow(rank(available())).slice(0, need);
+  list.slice(0, 3).forEach(v => { if (canDirect(v)) preloadDirect(v); }); // les 3 premières vidéos se préparent avant même que tu les voies
   const feed = h('div', { class: 'feed' + (S.detox ? ' detox' : '') });
   const counter = h('span', { class: 'pill' }, '');
   const setCounter = () => { counter.textContent = `${Math.min(S.use.shown, BS())} / ${BS()}`; if (COUNT_EGG[S.use.shown] && S.use.shown < BS() && !S.detox) setTimeout(() => toast(COUNT_EGG[S.use.shown]), 700); };
@@ -1971,6 +1976,7 @@ cleanThemes();
 start();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 setTimeout(checkUpdate, 1500);
+if (S.sources.youtube) setTimeout(() => loadYT().catch(() => {}), 400); // lecteur YouTube prêt avant la première vidéo
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); else endDwell(); });
 </script>
 </body>
