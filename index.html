@@ -233,6 +233,10 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 @keyframes zup{0%{opacity:0;transform:translate(0,10px)}30%{opacity:1}100%{opacity:0;transform:translate(10px,-26px)}}
 @keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-18px)}}
 @media (prefers-reduced-motion:reduce){.lc img.lc-yarn,.lc.sleeping .lc-z,.lc img.lc-cat.hop{animation:none}}
+.guide{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);overflow:auto;padding:max(18px,env(safe-area-inset-top)) 20px 28px}
+.guide>div{max-width:460px;margin:0 auto}
+.gdots{display:flex;gap:6px;margin:6px 0 18px}.gdots i{flex:1;height:4px;border-radius:2px;background:var(--surface2)}.gdots i.on{background:var(--g3)}
+.small.err{color:var(--err)}
 </style>
 </head>
 <body>
@@ -241,7 +245,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.23'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.24'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -612,16 +616,83 @@ function loaderEl() {
   cat.addEventListener('click', () => { sleepy(); if (asleep) return; cat.classList.remove('hop'); void cat.getBoundingClientRect(); cat.classList.add('hop'); toast(say[n++ % say.length]); });
   return root;
 }
+function armLoader(slot, ms) { // le chat n'apparaît que si la vidéo tarde (problème) ; renvoie « c'est prêt »
+  let ld = null, done = false;
+  const t = setTimeout(() => { if (!done && slot.isConnected) { ld = loaderEl(); slot.append(ld); } }, ms);
+  setTimeout(() => { if (ld) hideLoader(ld); }, 25000);
+  return () => { done = true; clearTimeout(t); if (ld) setTimeout(() => hideLoader(ld), 400); };
+}
 const hideLoader = l => { if (!l.isConnected || l.classList.contains('out')) return; l.classList.add('out'); setTimeout(() => l.remove(), 950); };
 let warm = [];
 const clearWarm = () => { warm.forEach(w => w.remove()); warm = []; };
 const PT_Q = '?title=0&warningTitle=0&peertubeLink=0&p2p=0';
-function warmNext(list, i) { // charge à l'avance (sans lecture) les 2 vidéos suivantes
+function warmNext(list, i) { // charge à l'avance (sans lecture) les 3 vidéos suivantes
   clearWarm();
-  for (const v of list.slice(i + 1, i + 3)) if (v.src === 'pt') {
+  for (const v of list.slice(i + 1, i + 4)) if (v.src === 'pt') {
     const f = h('iframe', { src: v.embed + PT_Q + '&autoplay=0&muted=1', 'aria-hidden': 'true', tabindex: '-1', sandbox: 'allow-same-origin allow-scripts', style: 'position:fixed;left:-9999px;top:0;width:360px;height:640px;border:0;pointer-events:none' });
     document.body.append(f); warm.push(f);
   }
+}
+
+// ---------- assistant : récupérer sa clé YouTube ----------
+const KEY_RE = /AIza[0-9A-Za-z_-]{30,45}/;
+async function testKey(k) {
+  try {
+    const r = await fetch('https://www.googleapis.com/youtube/v3/videos?part=id&id=dQw4w9WgXcQ&key=' + encodeURIComponent(k));
+    if (r.ok) return { ok: true };
+    const j = await r.json().catch(() => ({})), why = j.error?.errors?.[0]?.reason || '';
+    if (r.status === 403 && /accessNotConfigured|forbidden/i.test(why + (j.error?.message || ''))) return { ok: false, msg: 'La clé existe, mais YouTube Data API n’est pas activée sur ce projet (étape 3).' };
+    if (r.status === 400) return { ok: false, msg: 'Cette clé n’est pas reconnue. Vérifie qu’elle est copiée en entier.' };
+    return { ok: false, msg: 'Google a refusé la clé (' + r.status + ').' };
+  } catch (e) { return { ok: false, msg: 'Pas de connexion internet ?' }; }
+}
+function keyGuide(onDone) {
+  const STEPS = [
+    { t: 'Connecte-toi à Google', d: 'Avec le compte Google que tu utilises pour YouTube. Accepte les conditions si Google te les propose.', b: 'Ouvrir Google Cloud', u: 'https://console.cloud.google.com/' },
+    { t: 'Crée un projet', d: 'Appelle-le « Seraph », puis touche Créer. C’est gratuit, aucune carte bancaire.', b: 'Créer le projet', u: 'https://console.cloud.google.com/projectcreate' },
+    { t: 'Active YouTube', d: 'Sur la page qui s’ouvre, touche le bouton bleu Activer (ou Enable).', b: 'Ouvrir YouTube Data API', u: 'https://console.cloud.google.com/apis/library/youtube.googleapis.com' },
+    { t: 'Crée ta clé', d: 'Touche « Créer des identifiants », puis « Clé API ». Quand la clé apparaît, touche l’icône pour la copier.', b: 'Ouvrir les identifiants', u: 'https://console.cloud.google.com/apis/credentials' },
+  ];
+  let n = 0, busy = false;
+  const root = h('div', { class: 'guide' }), body = h('div', {});
+  root.append(body);
+  const close = () => { document.removeEventListener('visibilitychange', onVis); root.remove(); };
+  const finish = async (k, msgEl) => {
+    if (busy) return; busy = true; msgEl.textContent = 'Je vérifie la clé…'; msgEl.className = 'small';
+    const r = await testKey(k); busy = false;
+    if (!r.ok) { msgEl.textContent = r.msg; msgEl.className = 'small err'; return; }
+    S.key = k; S.sources.youtube = true; touchPool(); save();
+    toast('YouTube est prêt ✓'); close(); onDone && onDone();
+  };
+  const draw = () => {
+    body.replaceChildren();
+    const top = h('div', { class: 'row', style: 'justify-content:space-between;margin-bottom:8px' }, h('b', {}, 'Clé YouTube'), h('button', { class: 'btn ghost small-btn', onclick: close }, 'Fermer'));
+    const dots = h('div', { class: 'gdots' }, ...[0, 1, 2, 3, 4].map(k => h('i', { class: k <= n ? 'on' : '' })));
+    if (n < STEPS.length) {
+      const st = STEPS[n];
+      body.append(top, dots, h('h1', {}, (n + 1) + '. ' + st.t), h('p', { class: 'sub' }, st.d),
+        h('a', { class: 'btn big', href: st.u, target: '_blank', rel: 'noopener' }, st.b),
+        h('div', { class: 'row', style: 'margin-top:12px' },
+          n ? h('button', { class: 'btn ghost', onclick: () => { n--; draw(); } }, 'Retour') : '',
+          h('button', { class: 'btn', style: 'flex:1', onclick: () => { n++; draw(); } }, 'Suivant')),
+        h('p', { class: 'small', style: 'margin-top:16px' }, 'Reviens ensuite ici avec le bouton retour de ton téléphone ou en rouvrant Seraph.'));
+    } else {
+      const msg = h('div', { class: 'small', style: 'min-height:20px;margin-top:10px' });
+      const inp = h('input', { type: 'text', placeholder: 'AIza…', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', value: S.key || '' });
+      const go = () => { const m = inp.value.match(KEY_RE); if (!m) { msg.textContent = 'Colle ici la clé copiée (elle commence par AIza).'; msg.className = 'small err'; return; } finish(m[0], msg); };
+      const paste = async () => { try { const t = await navigator.clipboard.readText(); const m = t.match(KEY_RE); if (m) { inp.value = m[0]; go(); } else { msg.textContent = 'Je ne vois pas de clé dans ce que tu as copié. Reprends l’étape 4.'; msg.className = 'small err'; } } catch (e) { msg.textContent = 'Colle la clé à la main dans la case.'; msg.className = 'small'; } };
+      body.append(top, dots, h('h1', {}, '5. Colle ta clé'), h('p', { class: 'sub' }, 'Touche le bouton : je lis ce que tu viens de copier et je vérifie que ça marche.'),
+        h('button', { class: 'btn big', onclick: paste }, 'Coller ma clé'), inp,
+        h('button', { class: 'btn ghost big', style: 'margin-top:10px', onclick: go }, 'Vérifier la clé'), msg,
+        h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn ghost', onclick: () => { n--; draw(); } }, 'Retour')));
+    }
+  };
+  const onVis = async () => { // au retour dans l'appli : si une clé vient d'être copiée, on la propose tout de suite
+    if (document.visibilityState !== 'visible' || n < 3) return;
+    try { const t = await navigator.clipboard.readText(); if (KEY_RE.test(t)) { n = 4; draw(); const m = t.match(KEY_RE)[0]; body.querySelector('input').value = m; finish(m, body.querySelector('.small[style*="min-height"]')); } } catch (e) { /* pas d'accès au presse-papiers : on reste manuel */ }
+  };
+  document.addEventListener('visibilitychange', onVis);
+  draw(); document.body.append(root);
 }
 
 // ---------- petits secrets ----------
@@ -754,7 +825,7 @@ function onboardView(step = 0) {
   }
   if (step === 1) {
     const key = h('input', { type: 'password', value: S.key, placeholder: 'Clé API (tu peux la mettre plus tard)', autocomplete: 'off', oninput: e => { S.key = e.target.value.trim(); save(); } });
-    const keyBox = h('div', { class: 'keybox' }, key, h('div', { class: 'small', style: 'margin-top:6px' }, 'Gratuite, voir le LISEZMOI. Sans clé, YouTube est ignoré.'));
+    const keyBox = h('div', { class: 'keybox' }, key, h('button', { class: 'btn ghost', style: 'margin-top:8px', onclick: () => keyGuide(() => { key.value = S.key; }) }, 'Récupérer ma clé API'), h('div', { class: 'small', style: 'margin-top:6px' }, 'Gratuite, je te guide pas à pas. Sans clé, YouTube est ignoré.'));
     const sc = (k, title, text) => {
       const c = h('button', { class: 'srccard' + (S.sources[k] ? ' on' : ''), onclick: () => {
         S.sources[k] = !S.sources[k]; touchPool();
@@ -881,26 +952,26 @@ function feedView() {
     dwellState = { v, t0: Date.now() };
     if (v.src === 'pt') {
       const q = PT_Q + '&autoplay=1&muted=0' + (S.detox ? '' : '&loop=1');
-      const warmed = warm.length > 0, ld = loaderEl();
       const fr = h('iframe', { src: v.embed + q, allow: 'autoplay; fullscreen; picture-in-picture', sandbox: 'allow-same-origin allow-scripts allow-popups allow-presentation' });
-      fr.addEventListener('load', () => setTimeout(() => hideLoader(ld), warmed ? 2200 : 3600));
-      setTimeout(() => hideLoader(ld), 9000);
-      cards[i].querySelector('.slot').replaceChildren(fr, ld);
+      const slotEl = cards[i].querySelector('.slot');
+      slotEl.replaceChildren(fr);
+      const ready = armLoader(slotEl, warm.length ? 4500 : 5500);
+      fr.addEventListener('load', () => setTimeout(ready, 600));
       warmNext(list, i);
       return;
     }
     await loadYT();
     if (cur !== i) return;
-    const mount = h('div'), ld = loaderEl();
-    cards[i].querySelector('.slot').replaceChildren(mount, ld);
-    setTimeout(() => hideLoader(ld), 9000);
+    const mount = h('div'), slotEl = cards[i].querySelector('.slot');
+    slotEl.replaceChildren(mount);
+    const ready = armLoader(slotEl, 5000);
     warmNext(list, i);
     player = new YT.Player(mount, {
       videoId: v.id, width: '100%', height: '100%',
       playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, modestbranding: 1, fs: 0, disablekb: 1, origin: location.origin },
       events: {
         onReady: e => e.target.playVideo(),
-        onStateChange: e => { if (e.data === 1) hideLoader(ld); if (e.data === 0 && !S.detox) { e.target.seekTo(0); e.target.playVideo(); } }
+        onStateChange: e => { if (e.data === 1) ready(); if (e.data === 0 && !S.detox) { e.target.seekTo(0); e.target.playVideo(); } }
       }
     });
   }
@@ -1187,7 +1258,8 @@ function settingsView() {
   const drawKey = () => keyBox.replaceChildren(S.sources.youtube ? h('div', {},
     h('label', { class: 'f' }, 'Clé API YouTube (YouTube Data API v3)'),
     live(h('input', { type: 'password', value: S.key, placeholder: 'AIza…', autocomplete: 'off' }), el => { S.key = el.value.trim(); touchPool(); }),
-    h('div', { class: 'small' }, 'Reste dans l’appli uniquement. Crée-la sur console.cloud.google.com.')) : '');
+    h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => keyGuide(drawKey) }, S.key ? 'Refaire avec l’assistant' : 'Récupérer ma clé API'),
+    h('div', { class: 'small', style: 'margin-top:8px' }, 'La clé reste dans l’appli, sur ton téléphone.')) : '');
   drawKey();
   wrap.append(h('h2', {}, 'Sources'), h('div', { class: 'card-box' },
     sw('YouTube', 'Demande une clé API gratuite.', S.sources.youtube, v => { S.sources.youtube = v; touchPool(); drawKey(); }),
