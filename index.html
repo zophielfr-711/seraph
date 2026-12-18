@@ -237,6 +237,16 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 .guide>div{max-width:460px;margin:0 auto}
 .gdots{display:flex;gap:6px;margin:6px 0 18px}.gdots i{flex:1;height:4px;border-radius:2px;background:var(--surface2)}.gdots i.on{background:var(--g3)}
 .small.err{color:var(--err)}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{padding:8px 12px;border-radius:99px;background:var(--surface2);color:var(--ink);font-size:14px;font-weight:600}
+.chip:active{transform:scale(.96)}
+.chip.on{background:var(--g3);color:#fff}
+.modal input[type=time],.modal select{width:100%}
+.tile{-webkit-touch-callout:none;user-select:none}
+.tile{position:relative}
+.tdel{position:absolute;top:6px;right:8px;font-size:12px;opacity:.6;padding:2px 4px}
+.modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:20px}
+.modal>div{background:var(--bg);color:var(--ink);border-radius:20px;padding:20px;max-width:380px;width:100%;max-height:90vh;overflow:auto}
 </style>
 </head>
 <body>
@@ -245,7 +255,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.24'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.26'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -387,7 +397,7 @@ function clickbait(title, channel, desc = '') {
   return (title.match(/!/g) || []).length >= 3;
 }
 async function buildYouTube(progress) {
-  const themes = S.themes.filter(t => t.on);
+  const themes = S.themes.filter(t => t.on && !t.sensitive);
   const found = new Map(); // id -> theme
   for (const [i, t] of themes.entries()) {
     progress?.(`Recherche « ${t.name} » (${i + 1}/${themes.length})…`);
@@ -417,11 +427,11 @@ async function buildPeerTube(progress) {
   const out = [], seen = new Set();
   for (const t of S.themes.filter(t => t.on)) {
     progress?.(`PeerTube « ${t.name} »…`);
-    const u = new URL('https://sepiasearch.org/api/v1/search/videos');
-    const p = { search: t.q, languageOneOf: 'fr', durationMax: S.maxSec, count: 40, sort: '-views', nsfw: S.adult ? 'both' : 'false', isLive: 'false' };
+    const u = new URL((t.host ? t.host.replace(/\/+$/, '') : 'https://sepiasearch.org') + '/api/v1/search/videos');
+    const p = { search: t.q, languageOneOf: 'fr', durationMax: S.maxSec, count: 40, sort: '-views', nsfw: (t.sensitive || S.adult) ? 'both' : 'false', isLive: 'false' };
     for (const [k, v] of Object.entries(p)) u.searchParams.set(k, v);
-    const r = await fetch(u);
-    if (!r.ok) throw new Error('PeerTube ' + r.status);
+    let r; try { r = await fetch(u); } catch (e) { if (t.host) continue; throw e; }
+    if (!r.ok) { if (t.host) continue; throw new Error('PeerTube ' + r.status); }
     for (const v of (await r.json()).data || []) {
       if (seen.has(v.uuid)) continue;
       seen.add(v.uuid);
@@ -450,9 +460,20 @@ async function buildPool(progress) {
   return out.length;
 }
 const vurl = v => v.src === 'pt' ? (v.url || v.embed) : 'https://www.youtube.com/shorts/' + v.id;
+function themeOk(name) { // règles horaires / d'humeur choisies par l'utilisateur sur un thème
+  const t = S.themes.find(x => x.name === name), w = t?.when;
+  if (!w) return true;
+  const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), toM = x => { const [hh, mm] = x.split(':'); return (+hh) * 60 + (+mm || 0); };
+  if (w.days?.length && !w.days.includes(d.getDay())) return false;
+  if (w.from && w.to) { const f = toM(w.from), e = toM(w.to); if (f <= e ? (m < f || m > e) : (m < f && m > e)) return false; }
+  if (w.mood && w.mood !== 'any' && S.personalize && S.consent?.age !== 'minor') { const k = tone(); if (w.mood === 'calm' && k < 0) return false; if (w.mood === 'fast' && k >= 0) return false; }
+  return true;
+}
 function available() {
   const seen = new Set(S.seen), blocked = new Set(S.channelsBlocked);
-  return S.pool.videos.filter(v => !seen.has(v.id) && !blocked.has(v.channelId) && !(S.noAI && looksAI(v.title + ' ' + v.channel)));
+  const all = S.pool.videos.filter(v => !seen.has(v.id) && !blocked.has(v.channelId) && !(S.noAI && looksAI(v.title + ' ' + v.channel)));
+  const ok = all.filter(v => themeOk(v.theme));
+  return ok.length ? ok : all; // si les règles ne laissent rien, on ne laisse pas le fil vide
 }
 
 // ---------- YouTube player ----------
@@ -767,11 +788,51 @@ function pickPhoto(after) {
   inp.click();
 }
 const touchPool = () => { S.pool.stale = true; save(); };
-function themeTiles(onChange) {
+const DAYS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+function themeEditor(t, after) {
+  const w = Object.assign({ from: '', to: '', days: [], mood: 'any' }, t.when || {});
+  const from = h('input', { type: 'time', value: w.from }), to = h('input', { type: 'time', value: w.to });
+  const name = h('input', { type: 'text', value: t.name, maxLength: 30 });
+  const days = new Set(w.days);
+  const dayBtns = DAYS.map((l, i) => h('button', { class: 'chip' + (days.has(i) ? ' on' : ''), type: 'button', onclick: e => { days.has(i) ? days.delete(i) : days.add(i); e.currentTarget.classList.toggle('on', days.has(i)); } }, l));
+  const mood = h('select', {}, ...[['any', 'Quand je veux'], ['calm', 'Quand je prends mon temps (je regarde longtemps)'], ['fast', 'Quand je zappe vite']].map(([v, l]) => h('option', { value: v, selected: w.mood === v }, l)));
+  const M = modal([h('h2', { style: 'margin:0 0 4px' }, t.name), h('p', { class: 'small', style: 'margin:0 0 10px' }, 'Propose ce thème seulement dans certains moments. Laisse vide pour « tout le temps ».'),
+    t.custom ? h('div', {}, h('label', { class: 'f' }, 'Nom'), name) : '',
+    h('label', { class: 'f' }, 'Entre'), h('div', { class: 'row', style: 'flex-wrap:nowrap' }, from, h('span', { class: 'small' }, 'et'), to),
+    h('div', { class: 'small', style: 'margin-top:4px' }, 'Exemple : avant 8 h, mets 00:00 → 08:00.'),
+    h('label', { class: 'f' }, 'Jours (aucun = tous)'), h('div', { class: 'sugg' }, ...dayBtns),
+    h('label', { class: 'f' }, 'Selon mon comportement'), mood,
+    h('div', { class: 'small', style: 'margin-top:4px' }, S.personalize ? 'Seraph le déduit de la façon dont tu regardes, sur ton téléphone seulement.' : 'Demande d’activer « fil adapté » dans les réglages (Vie privée) pour que ça marche.'),
+    h('div', { class: 'row', style: 'margin-top:14px' },
+      h('button', { class: 'btn ghost', onclick: () => M.close() }, 'Annuler'),
+      h('button', { class: 'btn ghost', onclick: () => { delete t.when; save(); touchPool(); M.close(); after?.(); } }, 'Réinitialiser'),
+      h('button', { class: 'btn', style: 'flex:1', onclick: () => {
+        if (!!from.value !== !!to.value) return toast('Mets une heure de début ET de fin.');
+        const nw = { from: from.value, to: to.value, days: [...days].sort(), mood: mood.value };
+        if (nw.from || nw.days.length || nw.mood !== 'any') t.when = nw; else delete t.when;
+        const n = name.value.trim(); if (t.custom && n) t.name = n;
+        save(); touchPool(); M.close(); toast('Réglage enregistré ✓'); after?.();
+      } }, 'Enregistrer'))]);
+}
+function themeTiles(onChange, redraw) {
   const grid = h('div', { class: 'tiles' });
-  S.themes.forEach(t => grid.append(h('button', { class: 'tile' + (t.on ? ' on' : ''), onclick: e => {
-    t.on = !t.on; touchPool(); e.currentTarget.classList.toggle('on', t.on); onChange?.();
-  } }, h('span', { class: 'tick' }, ico('check')), t.name)));
+  S.themes.forEach(t => {
+    const x = t.custom ? h('span', { class: 'tdel', role: 'button', 'aria-label': 'Supprimer ' + t.name, onclick: e => {
+      e.stopPropagation();
+      if (!confirm('Supprimer le thème « ' + t.name + ' » ?')) return;
+      S.themes = S.themes.filter(o => o !== t); touchPool(); redraw ? redraw() : e.target.closest('.tile').remove();
+    } }, '✕') : '';
+    let timer = 0, long = false;
+    const tile = h('button', { class: 'tile' + (t.on ? ' on' : ''), onclick: e => {
+      if (long) { long = false; return; }
+      t.on = !t.on; touchPool(); e.currentTarget.classList.toggle('on', t.on); onChange?.();
+    } }, h('span', { class: 'tick' }, ico('check')), t.name + (t.sensitive ? ' 🔒' : '') + (t.when ? ' ⏱' : ''), x);
+    const stop = () => clearTimeout(timer);
+    tile.addEventListener('pointerdown', () => { long = false; stop(); timer = setTimeout(() => { long = true; navigator.vibrate?.(15); themeEditor(t, redraw || onChange); }, 550); });
+    ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(ev => tile.addEventListener(ev, e => { if (ev !== 'pointermove' || Math.abs(e.movementX) + Math.abs(e.movementY) > 6) stop(); }));
+    tile.addEventListener('contextmenu', e => e.preventDefault());
+    grid.append(tile);
+  });
   return grid;
 }
 
@@ -980,24 +1041,76 @@ function feedView() {
 }
 
 // ---------- explorer ----------
+const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const TAGS = 'océan,mer,plage,vagues,surf,voile,plongée,poissons,dauphins,baleines,requins,récif,montagne,randonnée,escalade,ski,neige,forêt,champignons,fleurs,jardin,potager,arbres,oiseaux,chats,chiots,chevaux,insectes,abeilles,papillons,reptiles,serpents,nature,paysage,lever de soleil,coucher de soleil,étoiles,espace,planètes,astronomie,fusées,lune,météo,orages,volcans,séismes,glaciers,déserts,rivières,cascades,lacs,voyage,road trip,camping,vélo,moto,voiture,train,avion,bateau,architecture,villes,paris,bretagne,provence,alpes,corse,japon,italie,espagne,canada,afrique,cuisine,pâtisserie,pain,fromage,chocolat,café,thé,cocktails sans alcool,smoothies,recettes rapides,barbecue,végétarien,street food,musique,guitare,piano,batterie,violon,chant,rap,rock,jazz,classique,concert,danse,hip-hop,ballet,théâtre,cinéma,séries,animation,dessin,peinture,calligraphie,photographie,sculpture,origami,tricot,couture,bricolage,menuiserie,électronique,robots,programmation,jeux vidéo,échecs,jeux de société,magie,illusions,science,physique,chimie,biologie,mathématiques,expériences,microscope,dinosaures,préhistoire,histoire,archéologie,mythologie,philosophie,psychologie,langues,anglais,espagnol,lecture,livres,poésie,écriture,sport,football,basket,tennis,rugby,natation,course à pied,yoga,fitness,étirements,méditation,boxe,judo,skate,parkour,sommeil,santé,nutrition,bien-être,relaxation,motivation,productivité,apprentissage,études,orientation,métiers,entrepreneuriat,finances perso,écologie,recyclage,énergie,zéro déchet,animaux de ferme,vie à la campagne,humour,sketchs,improvisation,standup,drôle,satisfaisant,ASMR,time-lapse,astuces,lifehacks,décoration,rangement,minimalisme,mode,maquillage,coiffure,enfants,famille,parentalité,bébés,adolescents,seniors,amitié,bénévolat,solidarité,inventions,technologie,smartphones,espace-temps,intelligence,cerveau,mémoire,curiosités,records,faits insolites,documentaire,reportage,actualité,interviews,conférences,tutoriels'.split(',');
+const SENS = new Set(('alcool,alcools,biere,bieres,vodka,whisky,rhum,tequila,ivresse,cuite,beuverie,soul,saoul,drogue,drogues,cannabis,weed,marijuana,cocaine,heroine,lsd,ecstasy,mdma,opium,crack,meth,stupefiant,stupefiants,sexe,sex,sexy,sexuel,sexuelle,porno,porn,pornographie,xxx,erotique,erotisme,nu,nue,nus,nues,nudes,nsfw,onlyfans,hentai,fetish,fetichisme,bdsm,strip,striptease,insulte,insultes,injure,injures,clash,vulgaire,vulgarite,violence,violent,violents,bagarre,gore,meurtre,torture,massacre,sang,arme,armes').split(','));
+const SELF_HARM = new Set(['suicide', 'automutilation', 'scarification']);
+const sensitiveOf = q => { const toks = norm(q).split(' '); return toks.some(w => SELF_HARM.has(w)) ? 'selfharm' : toks.some(w => SENS.has(w)) ? 'sensitive' : ''; };
+function modal(content) {
+  const m = h('div', { class: 'modal' }, h('div', {}, ...content));
+  document.body.append(m); return { el: m, close: () => m.remove() };
+}
+function sourceDialog(t, after) { // configuration de la source d'un thème sensible
+  const inp = h('input', { type: 'url', placeholder: 'https://instance-peertube.exemple', value: t.host || '', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
+  const msg = h('div', { class: 'small', style: 'min-height:20px;margin-top:8px' });
+  const M = modal([h('h2', { style: 'margin:0 0 6px' }, 'Source pour « ' + t.name + ' »'),
+    h('p', { class: 'small' }, 'Colle l’adresse d’une instance PeerTube de ton choix : Seraph y cherchera ce thème. Seraph ne propose aucune source adulte et ne se branche pas sur les sites commerciaux (ils n’ont pas d’API ouverte utilisable ici). Cette source reste sur ton téléphone.'),
+    inp, msg,
+    h('div', { class: 'row', style: 'margin-top:14px' },
+      h('button', { class: 'btn ghost', onclick: () => { M.close(); after?.(); } }, 'Plus tard'),
+      h('button', { class: 'btn', style: 'flex:1', onclick: async () => {
+        let u = inp.value.trim().replace(/\/+$/, ''); if (!u) { t.host = ''; save(); touchPool(); M.close(); after?.(); return; }
+        if (!/^https:\/\/[^\s/]+\.[^\s/]+$/.test(u)) { msg.textContent = 'Adresse invalide : elle doit ressembler à https://exemple.tv'; msg.className = 'small err'; return; }
+        msg.textContent = 'Je teste l’instance…'; msg.className = 'small';
+        try { const r = await fetch(u + '/api/v1/videos?count=1'); const j = await r.json(); if (!r.ok || !('total' in j)) throw 0; }
+        catch (e) { msg.textContent = 'Cette adresse ne répond pas comme une instance PeerTube.'; msg.className = 'small err'; return; }
+        t.host = u; save(); touchPool(); toast('Source enregistrée ✓'); M.close(); after?.();
+      } }, 'Enregistrer'))]);
+}
+function sensitiveDialog(name, kind, onAdded) {
+  if (kind === 'selfharm') {
+    const M = modal([h('h2', { style: 'margin:0 0 8px' }, 'Parlons-en autrement'), h('p', {}, 'Je ne peux pas ajouter ce thème. Si ça ne va pas, en France le 3114 répond 24 h sur 24, gratuitement.'),
+      h('div', { class: 'row', style: 'margin-top:12px' }, h('a', { class: 'btn', href: 'tel:3114' }, 'Appeler le 3114'), h('button', { class: 'btn ghost', onclick: () => M.close() }, 'Fermer'))]);
+    return;
+  }
+  const minor = S.consent?.age === 'minor';
+  const chk = h('input', { type: 'checkbox' });
+  const add = () => { const t = { name, q: name, on: true, custom: true, sensitive: true }; S.themes.push(t); touchPool(); return t; };
+  const M = modal(minor ? [h('h2', { style: 'margin:0 0 8px' }, 'Réservé aux adultes'), h('p', {}, 'Ce thème n’existe pas dans la liste et il est réservé aux personnes de 18 ans et plus.'), h('button', { class: 'btn ghost big', onclick: () => M.close() }, 'Fermer')]
+    : [h('h2', { style: 'margin:0 0 8px' }, 'Ce thème n’existe pas'), h('p', {}, '« ' + name + ' » n’est pas dans la liste. Veux-tu le rajouter ? Il ne sera visible que par toi.'),
+      h('label', { class: 'small', style: 'display:flex;gap:8px;align-items:flex-start;margin:10px 0' }, chk, 'J’ai 18 ans ou plus et je choisis moi-même ce contenu.'),
+      h('div', { class: 'row', style: 'margin-top:12px' },
+        h('button', { class: 'btn ghost', onclick: () => M.close() }, 'Annuler'),
+        h('button', { class: 'btn ghost', onclick: () => { if (!chk.checked) return toast('Coche d’abord la case 18 ans.'); add(); M.close(); onAdded(); } }, 'Continuer'),
+        h('button', { class: 'btn', onclick: () => { if (!chk.checked) return toast('Coche d’abord la case 18 ans.'); const t = add(); M.close(); onAdded(); sourceDialog(t, onAdded); } }, 'Configurer'))]);
+}
 function exploreView() {
   const wrap = h('div', { class: 'page' }, greet());
-  const add = h('input', { type: 'text', placeholder: 'Ajouter un thème (ex. jardinage)', maxLength: 30 });
+  const add = h('input', { type: 'text', placeholder: 'Ajouter un thème (ex. océan)', maxLength: 30, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
   const area = h('div', {});
+  const sugg = h('div', { class: 'sugg' });
   const info = h('div', { class: 'small', style: 'margin:0 0 14px' });
-  const draw = () => {
-    area.replaceChildren(themeTiles(() => upd()));
-    upd();
-  };
+  const draw = () => { area.replaceChildren(themeTiles(() => upd(), draw)); upd(); };
   const upd = () => { const n = S.themes.filter(t => t.on).length; info.textContent = n ? `${n} thème${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''}. Ta sélection se met à jour au prochain lancement.` : 'Choisis au moins un thème.'; };
-  wrap.append(h('h1', {}, 'Explorer'), h('p', { class: 'sub' }, 'Touche pour choisir ce que tu veux voir.'), info, area,
+  const have = q => S.themes.some(t => norm(t.name) === norm(q));
+  const addTheme = name => {
+    name = name.trim(); if (!name) return;
+    if (have(name)) { toast('Ce thème est déjà là.'); add.value = ''; showSugg(); return; }
+    const kind = sensitiveOf(name);
+    if (kind) { sensitiveDialog(name, kind, () => { add.value = ''; showSugg(); draw(); }); return; }
+    S.themes.push({ name: name[0].toUpperCase() + name.slice(1), q: name, on: true, custom: true }); touchPool(); add.value = ''; showSugg(); draw();
+    themeEgg(name);
+  };
+  const showSugg = () => {
+    const q = norm(add.value); sugg.replaceChildren(); if (q.length < 2) return;
+    const m = TAGS.filter(t => !have(t) && norm(t).split(' ').some(w => w.startsWith(q)) || (!have(t) && norm(t).startsWith(q))).filter((t, i, a) => a.indexOf(t) === i).slice(0, 8);
+    m.forEach(t => sugg.append(h('button', { class: 'chip', onclick: () => addTheme(t) }, '+ ' + t)));
+  };
+  add.addEventListener('input', showSugg);
+  add.addEventListener('keydown', e => { if (e.key === 'Enter') addTheme(add.value); });
+  wrap.append(h('h1', {}, 'Explorer'), h('p', { class: 'sub' }, 'Touche pour choisir. Appui long sur un thème pour régler quand il est proposé.'), info, area,
     h('div', { class: 'row', style: 'margin-top:16px;flex-wrap:nowrap' }, add,
-      h('button', { class: 'btn ghost', style: 'flex:none', onclick: () => {
-        const n = add.value.trim();
-        if (!n) return;
-        S.themes.push({ name: n, q: n, on: true }); touchPool(); add.value = ''; draw();
-        themeEgg(n);
-      } }, ico('plus'), 'Ajouter')));
+      h('button', { class: 'btn ghost', style: 'flex:none', onclick: () => addTheme(add.value) }, ico('plus'), 'Ajouter')), sugg);
   draw();
   return shell('explore', wrap);
 }
@@ -1024,7 +1137,7 @@ async function artCNRS() {
   return [...doc.querySelectorAll('item')].slice(0, 20).map(i => ({ src: 'CNRS Le journal', title: i.querySelector('title')?.textContent, url: i.querySelector('link')?.textContent, text: stripHtml(i.querySelector('description')?.textContent), date: (i.querySelector('pubDate')?.textContent || '').slice(5, 16), img: i.querySelector('enclosure')?.getAttribute('url'), theme: 'À la une' }));
 }
 async function loadArticles(force) {
-  const themes = S.themes.filter(t => t.on).slice(0, 4), key = themes.map(t => t.q).join('|');
+  const themes = S.themes.filter(t => t.on && !t.sensitive).slice(0, 4), key = themes.map(t => t.q).join('|');
   try { const c = JSON.parse(localStorage.getItem(ART_KEY) || 'null'); if (!force && c && c.key === key && Date.now() - c.ts < ART_TTL) return c.items; } catch {}
   const jobs = [artCNRS(), ...themes.flatMap(t => [artHAL(t), artOpenAlex(t)])];
   const res = await Promise.allSettled(jobs), seen = new Set(), items = [];
