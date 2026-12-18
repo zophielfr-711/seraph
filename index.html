@@ -128,7 +128,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 .feed::-webkit-scrollbar{display:none}
 .card{height:calc(100dvh - var(--bar-h));scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:grid;place-items:center;background:#000;contain:layout paint}
 .stage{position:relative;height:100%;width:min(100vw,calc((100dvh - var(--bar-h))*9/16));background:#000;overflow:hidden}
-.slot,.slot iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.slot,.slot iframe,.slot video{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain;background:#000}
 .tap{position:absolute;inset:0;z-index:2;touch-action:pan-y}
 .tap.edge{width:24%}.tap.edge.l{right:auto}.tap.edge.r{left:auto}
 .feed.detox .stage{filter:grayscale(1)}
@@ -255,7 +255,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.30'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.31'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -317,7 +317,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.ra
 
 // ---------- state ----------
 const DEF = {
-  key: '', noAI: true, halo: false, eggDay: '', aiKey: '', follows: [], creators: [], likes: {}, adult: false, detox: false, onboarded: false, consent: null, personalize: false, learn: { themes: {}, channels: {}, recent: [] }, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
+  key: '', feeds: [], noAI: true, halo: false, eggDay: '', aiKey: '', follows: [], creators: [], likes: {}, adult: false, detox: false, onboarded: false, consent: null, personalize: false, learn: { themes: {}, channels: {}, recent: [] }, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
   schedule: [1, 2, 3, 4, 6],            // pause (en h) après la série 1, 2, 3...
   block: ['storytime', 'story time', 'réaction', 'reaction', 'choquant', 'tu vas pas croire', "vous n'allez pas croire", 'histoire vraie', 'ia générée', 'ai generated', '😱', '🤯'],
   themes: [
@@ -448,10 +448,11 @@ async function buildPool(progress) {
   const jobs = [];
   if (S.sources.youtube && S.key) jobs.push(['yt', buildYouTube]);
   if (S.sources.peertube) jobs.push(['pt', buildPeerTube]);
+  if (S.feeds.some(f => f.on)) jobs.push(['fd', buildFeeds]);
   if (!jobs.length) throw new Error('Active une source (YouTube demande une clé API).');
   const by = {}, errs = [];
   for (const [k, fn] of jobs) { try { by[k] = shuffle(await fn(progress)); } catch (e) { errs.push(e.message); by[k] = []; } }
-  const out = [], pattern = ['yt', 'pt'];
+  const out = [], pattern = ['yt', 'pt', 'fd'];
   while (Object.values(by).some(l => l.length)) for (const k of pattern) if (by[k]?.length) out.push(by[k].shift());
   if (!out.length) throw new Error(errs[0] || 'Aucune vidéo trouvée.');
   S.pool = { ts: Date.now(), videos: out };
@@ -459,7 +460,7 @@ async function buildPool(progress) {
   if (errs.length) toast('Source ignorée : ' + errs[0]);
   return out.length;
 }
-const vurl = v => v.src === 'pt' ? (v.url || v.embed) : 'https://www.youtube.com/shorts/' + v.id;
+const vurl = v => v.src === 'pt' ? (v.url || v.embed) : v.src === 'file' ? v.url : 'https://www.youtube.com/shorts/' + v.id;
 function themeOk(name) { // règles horaires / d'humeur choisies par l'utilisateur sur un thème
   const t = S.themes.find(x => x.name === name), w = t?.when;
   if (!w) return true;
@@ -658,7 +659,7 @@ function warmNext(list, i) { // charge à l'avance (sans lecture) les 3 vidéos 
   });
 }
 
-// ---------- assistant : récupérer sa clé YouTube ----------
+// ---------- assistants : récupérer une clé (YouTube, résumés IA…) ----------
 const KEY_RE = /AIza[0-9A-Za-z_-]{30,45}/;
 async function testKey(k) {
   try {
@@ -670,29 +671,44 @@ async function testKey(k) {
     return { ok: false, msg: 'Google a refusé la clé (' + r.status + ').' };
   } catch (e) { return { ok: false, msg: 'Pas de connexion internet ?' }; }
 }
-function keyGuide(onDone) {
-  const STEPS = [
-    { t: 'Connecte-toi à Google', d: 'Avec le compte Google que tu utilises pour YouTube. Accepte les conditions si Google te les propose.', b: 'Ouvrir Google Cloud', u: 'https://console.cloud.google.com/' },
-    { t: 'Crée un projet', d: 'Appelle-le « Seraph », puis touche Créer. C’est gratuit, aucune carte bancaire.', b: 'Créer le projet', u: 'https://console.cloud.google.com/projectcreate' },
-    { t: 'Active YouTube', d: 'Sur la page qui s’ouvre, touche le bouton bleu Activer (ou Enable).', b: 'Ouvrir YouTube Data API', u: 'https://console.cloud.google.com/apis/library/youtube.googleapis.com' },
-    { t: 'Crée ta clé', d: 'Touche « Créer des identifiants », puis « Clé API ». Quand la clé apparaît, touche l’icône pour la copier.', b: 'Ouvrir les identifiants', u: 'https://console.cloud.google.com/apis/credentials' },
-  ];
+async function testAnthropic(k) {
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/models', { headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } });
+    if (r.ok) return { ok: true };
+    return { ok: false, msg: r.status === 401 ? 'Cette clé n’est pas reconnue.' : 'Anthropic a refusé la clé (' + r.status + ').' };
+  } catch (e) { return { ok: false, msg: 'Pas de connexion internet ?' }; }
+}
+const GUIDES = {
+  yt: { title: 'Clé YouTube', re: KEY_RE, hint: 'elle commence par AIza', test: testKey, apply: k => { S.key = k; S.sources.youtube = true; }, ok: 'YouTube est prêt ✓', cur: () => S.key,
+    steps: [
+      { t: 'Connecte-toi à Google', d: 'Avec le compte Google que tu utilises pour YouTube. Accepte les conditions si Google te les propose.', b: 'Ouvrir Google Cloud', u: 'https://console.cloud.google.com/' },
+      { t: 'Crée un projet', d: 'Appelle-le « Seraph », puis touche Créer. C’est gratuit, aucune carte bancaire.', b: 'Créer le projet', u: 'https://console.cloud.google.com/projectcreate' },
+      { t: 'Active YouTube', d: 'Sur la page qui s’ouvre, touche le bouton bleu Activer (ou Enable).', b: 'Ouvrir YouTube Data API', u: 'https://console.cloud.google.com/apis/library/youtube.googleapis.com' },
+      { t: 'Crée ta clé', d: 'Touche « Créer des identifiants », puis « Clé API ». Quand la clé apparaît, touche l’icône pour la copier.', b: 'Ouvrir les identifiants', u: 'https://console.cloud.google.com/apis/credentials' }] },
+  ai: { title: 'Clé pour les résumés IA', re: /sk-ant-[A-Za-z0-9_-]{20,}/, hint: 'elle commence par sk-ant-', test: testAnthropic, apply: k => { S.aiKey = k; }, ok: 'Résumés IA prêts ✓', cur: () => S.aiKey,
+    steps: [
+      { t: 'Connecte-toi à Anthropic', d: 'Crée un compte ou connecte-toi à la console.', b: 'Ouvrir la console', u: 'https://console.anthropic.com/' },
+      { t: 'Ajoute du crédit', d: 'L’API est payante à l’usage (quelques centimes pour des centaines de résumés). Ajoute un moyen de paiement ou du crédit.', b: 'Ouvrir la facturation', u: 'https://console.anthropic.com/settings/billing' },
+      { t: 'Crée ta clé', d: 'Touche « Create Key », donne-lui un nom, puis copie-la tout de suite : elle ne sera plus affichée.', b: 'Ouvrir les clés', u: 'https://console.anthropic.com/settings/keys' }] }
+};
+function keyGuide(onDone, which = 'yt') {
+  const G = GUIDES[which], STEPS = G.steps, LAST = STEPS.length;
   let n = 0, busy = false;
   const root = h('div', { class: 'guide' }), body = h('div', {});
   root.append(body);
   const close = () => { document.removeEventListener('visibilitychange', onVis); root.remove(); };
   const finish = async (k, msgEl) => {
     if (busy) return; busy = true; msgEl.textContent = 'Je vérifie la clé…'; msgEl.className = 'small';
-    const r = await testKey(k); busy = false;
+    const r = await G.test(k); busy = false;
     if (!r.ok) { msgEl.textContent = r.msg; msgEl.className = 'small err'; return; }
-    S.key = k; S.sources.youtube = true; touchPool(); save();
-    toast('YouTube est prêt ✓'); close(); onDone && onDone();
+    G.apply(k); touchPool(); save();
+    toast(G.ok); close(); onDone && onDone();
   };
   const draw = () => {
     body.replaceChildren();
-    const top = h('div', { class: 'row', style: 'justify-content:space-between;margin-bottom:8px' }, h('b', {}, 'Clé YouTube'), h('button', { class: 'btn ghost small-btn', onclick: close }, 'Fermer'));
-    const dots = h('div', { class: 'gdots' }, ...[0, 1, 2, 3, 4].map(k => h('i', { class: k <= n ? 'on' : '' })));
-    if (n < STEPS.length) {
+    const top = h('div', { class: 'row', style: 'justify-content:space-between;margin-bottom:8px' }, h('b', {}, G.title), h('button', { class: 'btn ghost small-btn', onclick: close }, 'Fermer'));
+    const dots = h('div', { class: 'gdots' }, ...Array.from({ length: LAST + 1 }, (_, k) => h('i', { class: k <= n ? 'on' : '' })));
+    if (n < LAST) {
       const st = STEPS[n];
       body.append(top, dots, h('h1', {}, (n + 1) + '. ' + st.t), h('p', { class: 'sub' }, st.d),
         h('a', { class: 'btn big', href: st.u, target: '_blank', rel: 'noopener' }, st.b),
@@ -701,19 +717,19 @@ function keyGuide(onDone) {
           h('button', { class: 'btn', style: 'flex:1', onclick: () => { n++; draw(); } }, 'Suivant')),
         h('p', { class: 'small', style: 'margin-top:16px' }, 'Reviens ensuite ici avec le bouton retour de ton téléphone ou en rouvrant Seraph.'));
     } else {
-      const msg = h('div', { class: 'small', style: 'min-height:20px;margin-top:10px' });
-      const inp = h('input', { type: 'text', placeholder: 'AIza…', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', value: S.key || '' });
-      const go = () => { const m = inp.value.match(KEY_RE); if (!m) { msg.textContent = 'Colle ici la clé copiée (elle commence par AIza).'; msg.className = 'small err'; return; } finish(m[0], msg); };
-      const paste = async () => { try { const t = await navigator.clipboard.readText(); const m = t.match(KEY_RE); if (m) { inp.value = m[0]; go(); } else { msg.textContent = 'Je ne vois pas de clé dans ce que tu as copié. Reprends l’étape 4.'; msg.className = 'small err'; } } catch (e) { msg.textContent = 'Colle la clé à la main dans la case.'; msg.className = 'small'; } };
-      body.append(top, dots, h('h1', {}, '5. Colle ta clé'), h('p', { class: 'sub' }, 'Touche le bouton : je lis ce que tu viens de copier et je vérifie que ça marche.'),
+      const msg = h('div', { class: 'small gmsg', style: 'min-height:20px;margin-top:10px' });
+      const inp = h('input', { type: 'text', placeholder: 'Colle la clé ici', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', value: G.cur() || '' });
+      const go = () => { const m = inp.value.match(G.re); if (!m) { msg.textContent = 'Colle ici la clé copiée (' + G.hint + ').'; msg.className = 'small gmsg err'; return; } finish(m[0], msg); };
+      const paste = async () => { try { const t = await navigator.clipboard.readText(); const m = t.match(G.re); if (m) { inp.value = m[0]; go(); } else { msg.textContent = 'Je ne vois pas de clé dans ce que tu as copié. Reprends l’étape précédente.'; msg.className = 'small gmsg err'; } } catch (e) { msg.textContent = 'Colle la clé à la main dans la case.'; msg.className = 'small gmsg'; } };
+      body.append(top, dots, h('h1', {}, (LAST + 1) + '. Colle ta clé'), h('p', { class: 'sub' }, 'Touche le bouton : je lis ce que tu viens de copier et je vérifie que ça marche.'),
         h('button', { class: 'btn big', onclick: paste }, 'Coller ma clé'), inp,
         h('button', { class: 'btn ghost big', style: 'margin-top:10px', onclick: go }, 'Vérifier la clé'), msg,
         h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn ghost', onclick: () => { n--; draw(); } }, 'Retour')));
     }
   };
   const onVis = async () => { // au retour dans l'appli : si une clé vient d'être copiée, on la propose tout de suite
-    if (document.visibilityState !== 'visible' || n < 3) return;
-    try { const t = await navigator.clipboard.readText(); if (KEY_RE.test(t)) { n = 4; draw(); const m = t.match(KEY_RE)[0]; body.querySelector('input').value = m; finish(m, body.querySelector('.small[style*="min-height"]')); } } catch (e) { /* pas d'accès au presse-papiers : on reste manuel */ }
+    if (document.visibilityState !== 'visible' || n < LAST - 1) return;
+    try { const t = await navigator.clipboard.readText(); const m = t.match(G.re); if (m) { n = LAST; draw(); body.querySelector('input').value = m[0]; finish(m[0], body.querySelector('.gmsg')); } } catch (e) { /* pas d'accès au presse-papiers : on reste manuel */ }
   };
   document.addEventListener('visibilitychange', onVis);
   draw(); document.body.append(root);
@@ -889,7 +905,7 @@ function onboardView(step = 0) {
   }
   if (step === 1) {
     const key = h('input', { type: 'password', value: S.key, placeholder: 'Clé API (tu peux la mettre plus tard)', autocomplete: 'off', oninput: e => { S.key = e.target.value.trim(); save(); } });
-    const keyBox = h('div', { class: 'keybox' }, key, h('button', { class: 'btn ghost', style: 'margin-top:8px', onclick: () => keyGuide(() => { key.value = S.key; }) }, 'Récupérer ma clé API'), h('div', { class: 'small', style: 'margin-top:6px' }, 'Gratuite, je te guide pas à pas. Sans clé, YouTube est ignoré.'));
+    const keyBox = h('div', { class: 'keybox' }, key, h('button', { class: 'btn ghost', style: 'margin-top:8px', onclick: () => keyGuide(() => { key.value = S.key; }, 'yt') }, 'Récupérer ma clé API'), h('div', { class: 'small', style: 'margin-top:6px' }, 'Gratuite, je te guide pas à pas. Sans clé, YouTube est ignoré.'));
     const sc = (k, title, text) => {
       const c = h('button', { class: 'srccard' + (S.sources[k] ? ' on' : ''), onclick: () => {
         S.sources[k] = !S.sources[k]; touchPool();
@@ -1019,6 +1035,13 @@ function feedView() {
       counted.add(v.id); S.use.shown++; S.seen.push(v.id); S.seen = S.seen.slice(-800); save(); setCounter();
     }
     dwellState = { v, t0: Date.now() };
+    if (v.src === 'file') {
+      const vid = h('video', { src: v.url, playsinline: '', loop: !S.detox, autoplay: '', preload: 'auto' });
+      const slotEl = cards[i].querySelector('.slot'); slotEl.replaceChildren(vid);
+      const ready = armLoader(slotEl, 5000); vid.addEventListener('loadeddata', () => ready()); vid.play?.().catch(() => {});
+      vid.addEventListener('click', () => vid.paused ? vid.play() : vid.pause());
+      warmNext(list, i); return;
+    }
     if (v.src === 'pt') {
       const q = PT_Q + '&autoplay=1&muted=0' + (S.detox ? '' : '&loop=1');
       const fr = h('iframe', { src: v.embed + q, allow: 'autoplay; fullscreen; picture-in-picture', sandbox: 'allow-same-origin allow-scripts allow-popups allow-presentation' });
@@ -1127,8 +1150,132 @@ function exploreView() {
   add.addEventListener('keydown', e => { if (e.key === 'Enter') addTheme(add.value); });
   wrap.append(h('h1', {}, 'Explorer'), h('p', { class: 'sub' }, 'Touche pour choisir. Appui long sur un thème pour régler quand il est proposé.'), info, area,
     h('div', { class: 'row', style: 'margin-top:16px;flex-wrap:nowrap' }, add,
-      h('button', { class: 'btn ghost', style: 'flex:none', onclick: () => addTheme(add.value) }, ico('plus'), 'Ajouter')), sugg);
+      h('button', { class: 'btn ghost', style: 'flex:none', onclick: () => addTheme(add.value) }, ico('plus'), 'Ajouter')), sugg,
+    h('button', { class: 'btn ghost big', onclick: () => show(sourcesView) }, 'Flux et connexions (YouTube, PeerTube, RSS…)'));
   draw();
+  return shell('explore', wrap);
+}
+
+// ---------- flux ouverts : YouTube (sans clé), Vimeo, Dailymotion, PeerTube, tout flux RSS/Atom avec des vidéos ----------
+function videoFromEntry(e, f) {
+  const txt = sel => e.getElementsByTagName(sel)[0]?.textContent?.trim() || '';
+  const title = txt('title'), desc = stripHtml(txt('description') || txt('summary') || txt('media:description')).slice(0, 400);
+  const linkEl = [...e.getElementsByTagName('link')].find(l => !l.getAttribute('rel') || l.getAttribute('rel') === 'alternate');
+  const link = linkEl?.getAttribute('href') || linkEl?.textContent?.trim() || txt('guid');
+  const base = { title, channel: f.name, channelId: 'feed:' + f.id, theme: f.name, dur: 30, desc, url: link };
+  const yid = txt('yt:videoId') || (link.match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) || [])[1];
+  if (yid) return { ...base, src: 'yt', id: yid };
+  let m = link.match(/^(https:\/\/[^/]+)\/(?:w|videos\/watch)\/([\w-]+)/);
+  if (m) return { ...base, src: 'pt', id: m[2], embed: m[1] + '/videos/embed/' + m[2] };
+  m = link.match(/vimeo\.com\/(?:.*\/)?(\d{5,})/);
+  if (m) return { ...base, src: 'pt', id: 'vm' + m[1], embed: 'https://player.vimeo.com/video/' + m[1] };
+  m = link.match(/dailymotion\.com\/video\/([\w]+)/);
+  if (m) return { ...base, src: 'pt', id: 'dm' + m[1], embed: 'https://www.dailymotion.com/embed/video/' + m[1] };
+  const enc = [...e.getElementsByTagName('enclosure'), ...e.getElementsByTagName('media:content')].find(x => /^https:\/\//.test(x.getAttribute('url') || '') && (/video/.test(x.getAttribute('type') || x.getAttribute('medium') || '') || /\.(mp4|webm|m4v)(\?|$)/i.test(x.getAttribute('url'))));
+  if (enc) return { ...base, src: 'file', id: 'f' + hashId(enc.getAttribute('url')), url: enc.getAttribute('url') };
+  return null;
+}
+async function readFeed(f, nsfw) {
+  if (f.type === 'peertube') {
+    const u = new URL(f.url + '/api/v1/videos'); for (const [k, v] of Object.entries({ count: 40, sort: '-trending', languageOneOf: 'fr', nsfw: nsfw ? 'both' : 'false', isLive: 'false' })) u.searchParams.set(k, v);
+    const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status);
+    return ((await r.json()).data || []).filter(v => v.uuid && v.duration >= 8).map(v => ({ src: 'pt', id: v.uuid, embed: f.url + '/videos/embed/' + v.uuid, url: f.url + '/w/' + v.uuid, title: v.name, channel: f.name, channelId: 'feed:' + f.id, theme: f.name, dur: v.duration, desc: v.description || '' }));
+  }
+  const r = await fetch(f.url); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const doc = new DOMParser().parseFromString(await r.text(), 'text/xml');
+  if (doc.querySelector('parsererror')) throw new Error('flux illisible');
+  return [...doc.querySelectorAll('item, entry')].slice(0, 40).map(e => videoFromEntry(e, f)).filter(Boolean);
+}
+async function buildFeeds(progress) {
+  const out = [], seen = new Set();
+  for (const f of S.feeds.filter(x => x.on)) {
+    progress?.(`Flux « ${f.name} »…`);
+    try {
+      for (const v of await readFeed(f, f.sensitive)) {
+        if (seen.has(v.id) || clickbait(v.title, f.name, v.desc)) continue;
+        seen.add(v.id); out.push(v);
+      }
+    } catch (e) { toast('Flux « ' + f.name + ' » : ' + e.message); }
+  }
+  return out;
+}
+function feedFromInput(raw) { // devine le type de flux depuis ce que l'utilisateur colle
+  let u = raw.trim(); if (!u) return null;
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  let url; try { url = new URL(u); } catch (e) { return null; }
+  let m;
+  if (/youtube\.com$/.test(url.hostname.replace(/^www\.|^m\./, ''))) {
+    if ((m = url.pathname.match(/^\/channel\/(UC[\w-]{20,})/))) return { type: 'rss', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=' + m[1], hint: 'YouTube' };
+    if (url.pathname === '/playlist' && url.searchParams.get('list')) return { type: 'rss', url: 'https://www.youtube.com/feeds/videos.xml?playlist_id=' + url.searchParams.get('list'), hint: 'YouTube' };
+    if (url.pathname.startsWith('/feeds/')) return { type: 'rss', url: url.href, hint: 'YouTube' };
+    if ((m = url.pathname.match(/^\/@([\w.-]+)/))) return { type: 'handle', handle: m[1], hint: 'YouTube' };
+    return null;
+  }
+  if (url.pathname === '/' || url.pathname === '') return { type: 'peertube', url: url.origin, hint: 'PeerTube' };
+  return { type: 'rss', url: url.href, hint: 'Flux' };
+}
+async function resolveFeed(raw) {
+  const g = feedFromInput(raw);
+  if (!g) throw new Error('Adresse non reconnue. Pour YouTube, colle l’adresse de la chaîne (youtube.com/@nom).');
+  if (g.type === 'handle') {
+    if (!S.key) throw new Error('Pour une chaîne en @nom, active d’abord ta clé YouTube (Connexions), ou colle l’adresse youtube.com/channel/UC…');
+    const j = await getJSON('https://www.googleapis.com/youtube/v3/channels?part=id,snippet&forHandle=%40' + encodeURIComponent(g.handle) + '&key=' + encodeURIComponent(S.key));
+    const c = j.items?.[0]; if (!c) throw new Error('Chaîne introuvable.');
+    return { type: 'rss', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=' + c.id, name: c.snippet.title };
+  }
+  return g;
+}
+function feedDialog(after) {
+  const url = h('input', { type: 'url', placeholder: 'youtube.com/@chaîne · exemple.tv · lien RSS', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
+  const name = h('input', { type: 'text', placeholder: 'Nom (facultatif)', maxLength: 30 });
+  const chk = h('input', { type: 'checkbox' });
+  const adult = h('label', { class: 'small', style: 'display:none;gap:8px;align-items:flex-start;margin:10px 0' }, chk, 'Ce flux semble pour adultes. J’ai 18 ans ou plus et je le choisis moi-même.');
+  const msg = h('div', { class: 'small', style: 'min-height:20px;margin-top:8px' });
+  const M = modal([h('h2', { style: 'margin:0 0 6px' }, 'Ajouter un flux'),
+    h('p', { class: 'small' }, 'Colle l’adresse d’une chaîne YouTube, d’une instance PeerTube, ou d’un flux RSS (Vimeo, Dailymotion, blog vidéo…). Les vidéos arrivent dans ton fil, avec tes filtres.'),
+    url, name, adult, msg,
+    h('div', { class: 'row', style: 'margin-top:14px' }, h('button', { class: 'btn ghost', onclick: () => M.close() }, 'Annuler'),
+      h('button', { class: 'btn', style: 'flex:1', onclick: async () => {
+        msg.className = 'small'; msg.textContent = 'Je teste le flux…';
+        try {
+          const g = await resolveFeed(url.value);
+          const nm = (name.value.trim() || g.name || new URL(g.url).hostname.replace(/^www\./, '')).slice(0, 30);
+          const sens = sensitiveOf(nm + ' ' + url.value) || sensitiveOf(new URL(g.url).hostname.replace(/[.-]/g, ' '));
+          if (sens === 'selfharm') throw new Error('Je ne peux pas ajouter ce flux.');
+          if (sens) { if (S.consent?.age === 'minor') throw new Error('Ce flux est réservé aux adultes.'); adult.style.display = 'flex'; if (!chk.checked) throw new Error('Coche la case 18 ans pour continuer.'); }
+          const f = { id: 'f' + Date.now().toString(36), name: nm, type: g.type, url: g.url, on: true, sensitive: !!sens };
+          const vids = await readFeed(f, f.sensitive);
+          if (!vids.length) throw new Error('Aucune vidéo lisible dans ce flux.');
+          S.feeds.push(f); save(); touchPool(); M.close(); toast(vids.length + ' vidéos trouvées ✓'); after?.();
+        } catch (e) { msg.textContent = e.message === 'Failed to fetch' ? 'Ce flux n’est pas lisible depuis le navigateur. Dans l’appli Android, ça marche presque toujours.' : e.message; msg.className = 'small err'; }
+      } }, 'Ajouter'))]);
+}
+function sourcesView() {
+  const wrap = h('div', { class: 'page' });
+  const redraw = () => show(sourcesView);
+  const feeds = h('div', {});
+  if (!S.feeds.length) feeds.append(h('p', { class: 'small' }, 'Aucun flux pour l’instant.'));
+  S.feeds.forEach(f => feeds.append(h('div', { class: 'card-box', style: 'display:flex;align-items:center;gap:10px' },
+    h('div', { style: 'flex:1;min-width:0' }, h('b', {}, f.name + (f.sensitive ? ' 🔒' : '')), h('div', { class: 'small', style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, (f.type === 'peertube' ? 'PeerTube · ' : f.url.includes('youtube.com') ? 'YouTube · ' : 'Flux · ') + f.url.replace(/^https:\/\//, ''))),
+    h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked: f.on, onchange: e => { f.on = e.target.checked; save(); touchPool(); } })),
+    h('button', { class: 'btn ghost small-btn', 'aria-label': 'Supprimer', onclick: () => { if (confirm('Supprimer le flux « ' + f.name + ' » ?')) { S.feeds = S.feeds.filter(x => x !== f); save(); touchPool(); redraw(); } } }, '✕'))));
+  const st = (ok) => h('span', { class: 'small', style: 'font-weight:700;color:' + (ok ? 'var(--ok,#2ea043)' : 'var(--muted)') }, ok ? 'Connecté ✓' : 'Pas connecté');
+  wrap.append(h('div', { class: 'row sp' }, h('h1', {}, 'Flux et connexions'), h('button', { class: 'btn ghost', onclick: () => go('explore') }, ico('back'), 'Retour')),
+    h('p', { class: 'sub' }, 'Branche Seraph sur d’autres applications : leurs vidéos arrivent dans ton fil.'),
+    h('h2', {}, 'Mes flux'), feeds,
+    h('button', { class: 'btn', style: 'margin-top:6px', onclick: () => feedDialog(redraw) }, ico('plus'), 'Ajouter un flux'),
+    h('h2', {}, 'Où trouver le lien ?'), h('div', { class: 'card-box small' },
+      h('div', {}, h('b', {}, 'YouTube'), ' : l’adresse de la chaîne (youtube.com/@nom). Aucune clé nécessaire pour les flux.'),
+      h('div', { style: 'margin-top:8px' }, h('b', {}, 'PeerTube'), ' : juste le nom de domaine de l’instance (exemple.tv).'),
+      h('div', { style: 'margin-top:8px' }, h('b', {}, 'Vimeo'), ' : vimeo.com/channels/NOM/videos/rss ou vimeo.com/NOM/videos/rss'),
+      h('div', { style: 'margin-top:8px' }, h('b', {}, 'Dailymotion'), ' : dailymotion.com/rss/user/NOM'),
+      h('div', { style: 'margin-top:8px' }, h('b', {}, 'Autres'), ' : tout lien RSS/Atom qui contient des vidéos (blogs, médias, Mastodon avec « .rss » ajouté à l’adresse du profil).'),
+      h('div', { style: 'margin-top:8px;color:var(--muted)' }, 'TikTok, Instagram, Facebook : ils ne proposent pas de flux ouvert, impossible de les brancher.')),
+    h('h2', {}, 'Connexions (clés)'),
+    h('div', { class: 'card-box' }, h('div', { class: 'row sp' }, h('b', {}, 'YouTube (recherche par thème)'), st(!!S.key)), h('div', { class: 'small', style: 'margin:4px 0 10px' }, 'Sert à chercher des vidéos par thème. Gratuit.'),
+      h('button', { class: 'btn ghost', onclick: () => keyGuide(redraw, 'yt') }, S.key ? 'Refaire avec l’assistant' : 'Récupérer ma clé API')),
+    h('div', { class: 'card-box' }, h('div', { class: 'row sp' }, h('b', {}, 'Résumés par IA (Anthropic)'), st(!!S.aiKey)), h('div', { class: 'small', style: 'margin:4px 0 10px' }, 'Facultatif : de meilleurs résumés d’articles. Payant à l’usage.'),
+      h('button', { class: 'btn ghost', onclick: () => keyGuide(redraw, 'ai') }, S.aiKey ? 'Refaire avec l’assistant' : 'Récupérer ma clé')));
   return shell('explore', wrap);
 }
 
@@ -1388,10 +1535,10 @@ function settingsView() {
   const drawKey = () => keyBox.replaceChildren(S.sources.youtube ? h('div', {},
     h('label', { class: 'f' }, 'Clé API YouTube (YouTube Data API v3)'),
     live(h('input', { type: 'password', value: S.key, placeholder: 'AIza…', autocomplete: 'off' }), el => { S.key = el.value.trim(); touchPool(); }),
-    h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => keyGuide(drawKey) }, S.key ? 'Refaire avec l’assistant' : 'Récupérer ma clé API'),
+    h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => keyGuide(drawKey, 'yt') }, S.key ? 'Refaire avec l’assistant' : 'Récupérer ma clé API'),
     h('div', { class: 'small', style: 'margin-top:8px' }, 'La clé reste dans l’appli, sur ton téléphone.')) : '');
   drawKey();
-  wrap.append(h('h2', {}, 'Sources'), h('div', { class: 'card-box' },
+  wrap.append(h('h2', {}, 'Sources'), h('button', { class: 'btn ghost', style: 'margin-bottom:10px', onclick: () => show(sourcesView) }, 'Flux et connexions'), h('div', { class: 'card-box' },
     sw('YouTube', 'Demande une clé API gratuite.', S.sources.youtube, v => { S.sources.youtube = v; touchPool(); drawKey(); }),
     sw('PeerTube', 'Vidéos libres en français, sans clé.', S.sources.peertube, v => { S.sources.peertube = v; touchPool(); }),
     keyBox));
