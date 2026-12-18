@@ -260,7 +260,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.36'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.37'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -435,14 +435,14 @@ async function buildYouTube(progress) {
 }
 async function buildYouTubeOpen(progress) { // YouTube SANS clé : recherche via une passerelle ouverte (Piped), lecture dans le lecteur YouTube
   const themes = S.themes.filter(t => t.on && !t.sensitive), vids = [], seen = new Set();
-  let host = S.pipedHosts[0], fails = 0;
+  let host = S.pipedHosts[0], fails = 0; const dead = (window.__pipedDead ||= new Set());
   for (const [i, t] of themes.entries()) {
     progress?.(`YouTube « ${t.name} » (${i + 1}/${themes.length})…`);
     let items = null;
     for (const suffix of [' #shorts', ' en 60 secondes', ' en 1 minute']) { // les Shorts sortent peu : on varie la recherche
       let part = null;
-      for (const hst of [host, ...S.pipedHosts.filter(x => x !== host)]) {
-        try { const r = await fetch(hst + '/search?filter=videos&q=' + encodeURIComponent(t.q + suffix), { signal: AbortSignal.timeout(9000) }); if (!r.ok) continue; part = (await r.json()).items || []; host = hst; break; } catch (e) {}
+      for (const hst of [host, ...S.pipedHosts.filter(x => x !== host)].filter(x => !dead.has(x))) {
+        try { const r = await fetch(hst + '/search?filter=videos&q=' + encodeURIComponent(t.q + suffix), { signal: AbortSignal.timeout(5000) }); if (!r.ok) { dead.add(hst); continue; } part = (await r.json()).items || []; host = hst; break; } catch (e) { dead.add(hst); }
       }
       if (part) items = (items || []).concat(part);
     }
@@ -533,8 +533,12 @@ async function buildPool(progress) {
   if (S.sources.bluesky) jobs.push(['bs', buildBluesky]);
   if (S.connectors.some(c => c.on)) jobs.push(['cu', buildCustom]);
   if (!jobs.length) throw new Error('Active une source (YouTube demande une clé API).');
-  FUN = { src: {}, drop: {} }; const by = {}, errs = [];
-  for (const [k, fn] of jobs) { try { by[k] = shuffle(await fn(progress)); } catch (e) { errs.push(e.message); by[k] = []; } }
+  FUN = { src: {}, drop: {} }; const done = {}, errs = [];
+  // toutes les sources en parallèle ; on démarre dès qu'il y a 30 vidéos (+1,2 s pour les autres sources rapides), les retardataires s'ajoutent ensuite
+  const tasks = jobs.map(([k, fn]) => fn(progress).then(v => { done[k] = shuffle(v); }, e => { errs.push(e.message); done[k] = []; }));
+  const enough = new Promise(res => { let t; const chk = () => { if (!t && Object.values(done).reduce((n, l) => n + l.length, 0) >= 30) t = setTimeout(res, 1200); }; tasks.forEach(p => p.then(chk)); });
+  await Promise.race([Promise.all(tasks), enough]);
+  const by = {}; for (const k of Object.keys(done)) by[k] = done[k].slice();
   for (const k of Object.keys(by)) FUN.src[k] = by[k].length;
   const out = [], pattern = ['yt', 'pt', 'dm', 'od', 'bs', 'fd', 'cu'];
   while (Object.values(by).some(l => l.length)) for (const k of pattern) if (by[k]?.length) out.push(by[k].shift());
@@ -543,6 +547,11 @@ async function buildPool(progress) {
   S.funnel = { ts: Date.now(), src: FUN.src, drop: FUN.drop, total: out.length };
   save();
   if (errs.length) toast('Source ignorée : ' + errs[0]);
+  const late = jobs.map(j => j[0]).filter(k => !(k in by));
+  if (late.length) Promise.all(tasks).then(() => { // sources lentes : leurs vidéos rejoignent le fil pour la suite
+    const more = []; for (const k of late) { FUN.src[k] = done[k]?.length || 0; more.push(...(done[k] || [])); }
+    if (more.length) { S.pool.videos.push(...shuffle(more)); S.funnel = { ts: Date.now(), src: FUN.src, drop: FUN.drop, total: S.pool.videos.length }; save(); }
+  });
   return out.length;
 }
 const vurl = v => v.page ? v.page : v.src === 'pt' ? (v.url || v.embed) : v.src === 'file' ? v.url : 'https://www.youtube.com/shorts/' + v.id;
