@@ -6,12 +6,16 @@
 
 **Services externes.** Pour trouver et afficher des vidéos, l'appli contacte :
 - PeerTube, via Sepia Search (sepiasearch.org), et les instances PeerTube qui hébergent les vidéos ;
-- YouTube (API et lecteur), seulement si tu actives cette source et ajoutes ta clé.
+- YouTube (API et lecteur), seulement si tu actives cette source et ajoutes ta clé ;
+- HAL (api.archives-ouvertes.fr), OpenAlex (api.openalex.org) et CNRS Le journal (lejournal.cnrs.fr), pour l'onglet Abonnements > Articles ;
+- Anthropic (api.anthropic.com), seulement si tu ajoutes ta propre clé IA dans les réglages : le texte de l'article que tu demandes à résumer lui est alors envoyé.
 
 Ces services voient ton adresse IP et appliquent leurs propres règles.
 
 **Fil adapté (facultatif).** Si tu l'acceptes, l'appli observe pendant que tu regardes : durée de visionnage, vidéos passées vite, vidéos gardées, chaînes bloquées. Elle en déduit des scores par thème et par chaîne, et un « ton » général (tu passes vite sur tout, ou tu restes). Elle s'en sert pour trier ta sélection, y compris vers des contenus plus légers quand tu passes vite sur tout. Ces scores restent sur ton téléphone. Tu peux couper cette fonction ou tout effacer à tout moment : **Profil, Réglages, Vie privée**.
 
 Ce n'est pas un outil médical et il ne remplace pas une aide. En France, le 3114 répond 24 h sur 24 si tu penses au suicide.
+
+**Abonnements et likes.** Les chaînes suivies et les « j'aime » sont enregistrés sur ton téléphone uniquement.
 
 **Changements.** Quand ces règles changent, l'écran « Licence et vie privée » est affiché de nouveau et doit être accepté.

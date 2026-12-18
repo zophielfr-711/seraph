@@ -168,6 +168,28 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 @keyframes flap{0%,100%{transform:rotate(6deg)}50%{transform:rotate(56deg)}}
 @media (prefers-reduced-motion:reduce){.logo.flap .wing{animation:none}}
 .mark2.big{width:84px;height:84px;border-radius:26px}
+.side button.liked{background:#ff2d6f;color:#fff}
+.seg{display:flex;background:var(--surface);border-radius:12px;padding:3px;margin:14px 0}
+.seg button{flex:1;padding:9px 0;border-radius:10px;font-weight:700;font-size:14px;color:var(--muted)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 14px;border-radius:99px;background:var(--surface);font-size:13px;font-weight:600;color:var(--ink)}
+.chip.on{background:var(--ink);color:var(--bg)}
+.chip .u{margin-left:6px;opacity:.6}
+.acard{background:var(--surface);border-radius:var(--r);padding:16px;margin:12px 0}
+.acard .meta{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:8px}
+.acard .meta i{font-style:normal;background:linear-gradient(90deg,var(--g1),var(--g2));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+.acard h3{font-size:17px;line-height:1.25;margin:0 0 8px}
+.acard img{width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px}
+.acard p{font-size:14px;line-height:1.45;color:var(--muted);margin:0 0 12px}
+.acard .sum{background:var(--surface2);border-radius:12px;padding:12px;margin-bottom:12px;font-size:14px;line-height:1.5;color:var(--ink)}
+.acard .sum small{display:block;color:var(--muted);margin-top:6px;font-size:11px}
+.acard .acts{display:flex;gap:8px}
+.acard .acts .btn{flex:1;padding:11px 8px;font-size:14px;text-decoration:none;text-align:center}
+.acard .acts .like{flex:none;width:46px;border-radius:12px;background:var(--surface2);color:var(--ink);display:grid;place-items:center}
+.acard .acts .like.on{background:#ff2d6f;color:#fff}
+.acard .acts .like .ico svg{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -176,7 +198,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.8'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.9'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -193,6 +215,8 @@ const ICONS = {
   home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   bookmark: '<path d="M7 4h10v16l-5-4-5 4z"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  news: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8M8 16h5"/>',
   moon: '<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>'
 };
 const WING = 'M66 47 C72 33 86 25 99 26 C95 30 93 33 92 36 L98 37 C94 41 91 43 89 45 L95 48 C90 51 85 53 81 54 L86 58 C79 62 72 63 66 61 Z';
@@ -234,7 +258,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.ra
 
 // ---------- state ----------
 const DEF = {
-  key: '', adult: false, detox: false, onboarded: false, consent: null, personalize: false, learn: { themes: {}, channels: {}, recent: [] }, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
+  key: '', aiKey: '', follows: [], likes: {}, adult: false, detox: false, onboarded: false, consent: null, personalize: false, learn: { themes: {}, channels: {}, recent: [] }, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
   schedule: [1, 2, 3, 4, 6],            // pause (en h) après la série 1, 2, 3...
   block: ['storytime', 'story time', 'réaction', 'reaction', 'choquant', 'tu vas pas croire', "vous n'allez pas croire", 'histoire vraie', 'ia générée', 'ai generated', '😱', '🤯'],
   themes: [
@@ -453,7 +477,7 @@ function rank(list) {
 }
 
 // ---------- licence et vie privée ----------
-const CONSENT_V = 1; // à augmenter quand les règles changent : l'écran est alors redemandé
+const CONSENT_V = 2; // à augmenter quand les règles changent : l'écran est alors redemandé
 const needConsent = () => !S.consent || S.consent.v < CONSENT_V;
 function consentView(next, again) {
   const sec = (t, ...p) => h('div', { class: 'card-box' }, h('b', {}, t), ...p.map(x => h('p', { class: 'small', style: 'margin:6px 0 0' }, x)));
@@ -464,7 +488,7 @@ function consentView(next, again) {
     h('p', { class: 'sub center' }, 'Quelques règles simples, en clair.'),
     sec('Licence', 'Seraph est un logiciel libre sous licence MIT : tu peux l’utiliser, le copier et le modifier. Le code est public sur github.com/zophielfr-711/seraph.'),
     sec('Tes données', 'Ton profil, ta photo, tes réglages et ce que tu regardes restent sur ton téléphone. Seraph n’a pas de serveur et ne reçoit rien.'),
-    sec('Services externes', 'Pour afficher des vidéos, l’appli contacte PeerTube et, si tu l’actives, YouTube. Ces services voient ton adresse IP et ont leurs propres règles.'),
+    sec('Services externes', 'Pour afficher des vidéos, l’appli contacte PeerTube, et YouTube si tu l’actives. Pour les articles, elle contacte HAL, OpenAlex et le CNRS. Si tu ajoutes une clé IA pour les résumés, le texte de l’article résumé est envoyé à Anthropic. Ces services voient ton adresse IP et ont leurs propres règles.'),
     sec('Fil adapté (facultatif)', 'Seraph peut observer comment tu regardes : vidéos passées vite, gardées, durée. Il adapte alors ton fil à ce que tu aimes, y compris vers des contenus plus légers si tu passes vite sur tout. Tout reste sur ton téléphone. Tu peux le couper et tout effacer dans Profil, Réglages.',
       'Ça ne remplace pas une aide. Si ça ne va pas, parle à quelqu’un : en France, le 3114 répond 24 h sur 24.'),
     h('button', { class: 'btn big', onclick: () => accept(true) }, 'J’accepte, avec fil adapté'),
@@ -483,8 +507,8 @@ function show(view) {
   root.replaceChildren(view());
   scrollTo(0, 0);
 }
-const TABS = [['feed', 'Accueil', 'home'], ['explore', 'Explorer', 'compass'], ['saved', 'Appris', 'bookmark'], ['profile', 'Profil', 'user']];
-function go(tab) { TAB = tab; show({ feed: feedTab, explore: exploreView, saved: savedView, profile: profileView }[tab]); }
+const TABS = [['feed', 'Accueil', 'home'], ['explore', 'Explorer', 'compass'], ['follow', 'Abonnements', 'news'], ['saved', 'Appris', 'bookmark'], ['profile', 'Profil', 'user']];
+function go(tab) { TAB = tab; show({ feed: feedTab, explore: exploreView, follow: followView, saved: savedView, profile: profileView }[tab]); }
 function tabbar(active) {
   return h('nav', { class: 'tabbar' }, TABS.map(([k, l, i]) => h('button', { class: 'tab' + (k === active ? ' on' : ''), 'aria-label': l, onclick: () => go(k) },
     ico(i), h('span', {}, l), k === 'profile' && updateReady() ? h('i', { class: 'dot' }) : null)));
@@ -662,6 +686,14 @@ function feedView() {
   const cards = [];
   list.forEach((v, i) => {
     const slot = h('div', { class: 'slot' });
+    const liked = h('button', { class: S.likes[v.id] ? 'liked' : '', 'aria-label': 'J’aime', onclick: e => {
+      const on = !S.likes[v.id]; if (on) { S.likes[v.id] = 1; learnBoost(v, 3); } else delete S.likes[v.id]; save(); e.currentTarget.classList.toggle('liked', on);
+    } }, ico('heart'));
+    const followed = () => S.follows.some(f => f.id === v.channelId);
+    const follow = h('button', { class: followed() ? 'done' : '', 'aria-label': 'Suivre la chaîne', onclick: e => {
+      if (followed()) S.follows = S.follows.filter(f => f.id !== v.channelId); else { S.follows.push({ id: v.channelId, name: v.channel }); learnBoost(v, 2); toast('Tu suis @' + v.channel); }
+      save(); e.currentTarget.classList.toggle('done', followed());
+    } }, ico('plus'));
     const learned = h('button', { title: 'J’ai appris un truc', 'aria-label': 'Garder dans Appris', onclick: e => {
       if (!S.saved.some(s => s.id === v.id)) { S.saved.unshift({ id: v.id, title: v.title, channel: v.channel, url: vurl(v) }); save(); learnBoost(v, 2); }
       e.currentTarget.classList.add('done'); toast('Gardé dans « Appris »');
@@ -673,7 +705,7 @@ function feedView() {
     const tapYT = () => { try { player?.getPlayerState() === 1 ? player.pauseVideo() : player?.playVideo(); } catch {} };
     const layers = v.src !== 'yt' ? [h('div', { class: 'tap edge l' }), h('div', { class: 'tap edge r' })] : [h('div', { class: 'tap', onclick: tapYT })];
     cards.push(h('section', { class: 'card', 'data-i': i },
-      h('div', { class: 'stage' }, slot, ...layers, h('div', { class: 'info' }, h('b', {}, '@' + v.channel), h('span', {}, v.title), h('em', {}, v.theme)), h('div', { class: 'side' }, learned, nope))));
+      h('div', { class: 'stage' }, slot, ...layers, h('div', { class: 'info' }, h('b', {}, '@' + v.channel), h('span', {}, v.title), h('em', {}, v.theme)), h('div', { class: 'side' }, liked, follow, learned, nope))));
   });
   const end = h('section', { class: 'card', 'data-i': list.length });
   cards.push(end);
@@ -740,6 +772,102 @@ function exploreView() {
       } }, ico('plus'), 'Ajouter')));
   draw();
   return shell('explore', wrap);
+}
+
+// ---------- articles ----------
+const ART_KEY = 'seraph-articles', ART_TTL = 6 * 3600e3;
+const stripHtml = t => { const d = document.createElement('div'); d.innerHTML = t || ''; return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+const hashId = t => 'a' + [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7).toString(36);
+function invText(idx) { if (!idx) return ''; const w = []; for (const [k, ps] of Object.entries(idx)) for (const q of ps) w[q] = k; return w.filter(Boolean).join(' '); }
+async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
+const first = x => Array.isArray(x) ? x[0] : x;
+async function artHAL(t) {
+  const u = 'https://api.archives-ouvertes.fr/search/?' + new URLSearchParams({ q: t.q.trim().split(/\s+/).join(' AND '), fq: 'language_s:fr AND docType_s:ART AND openAccess_bool:true', rows: 12, wt: 'json', fl: 'title_s,uri_s,abstract_s,producedDate_s,docType_s' });
+  return (await getJSON(u)).response.docs.filter(d => d.docType_s === 'ART' || d.docType_s === 'LECTURE' || d.docType_s === 'OUV').map(d => ({ src: 'HAL', title: first(d.title_s), url: d.uri_s, text: first(d.abstract_s) || '', date: d.producedDate_s, theme: t.name }));
+}
+async function artOpenAlex(t) {
+  const u = 'https://api.openalex.org/works?' + new URLSearchParams({ search: t.q, filter: 'language:fr,has_abstract:true,open_access.is_oa:true,type:article', 'per-page': 12, select: 'title,publication_date,abstract_inverted_index,primary_location,open_access' });
+  return (await getJSON(u)).results.map(w => ({ src: 'OpenAlex', title: w.title, url: w.open_access?.oa_url || w.primary_location?.landing_page_url, text: invText(w.abstract_inverted_index), date: w.publication_date, theme: t.name }));
+}
+async function artCNRS() {
+  const r = await fetch('https://lejournal.cnrs.fr/rss');
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const doc = new DOMParser().parseFromString(await r.text(), 'text/xml');
+  return [...doc.querySelectorAll('item')].slice(0, 20).map(i => ({ src: 'CNRS Le journal', title: i.querySelector('title')?.textContent, url: i.querySelector('link')?.textContent, text: stripHtml(i.querySelector('description')?.textContent), date: (i.querySelector('pubDate')?.textContent || '').slice(5, 16), img: i.querySelector('enclosure')?.getAttribute('url'), theme: 'À la une' }));
+}
+async function loadArticles(force) {
+  const themes = S.themes.filter(t => t.on).slice(0, 4), key = themes.map(t => t.q).join('|');
+  try { const c = JSON.parse(localStorage.getItem(ART_KEY) || 'null'); if (!force && c && c.key === key && Date.now() - c.ts < ART_TTL) return c.items; } catch {}
+  const jobs = [artCNRS(), ...themes.flatMap(t => [artHAL(t), artOpenAlex(t)])];
+  const res = await Promise.allSettled(jobs), seen = new Set(), items = [];
+  for (const r of res) if (r.status === 'fulfilled') for (const a of r.value) {
+    a.text = stripHtml(a.text).slice(0, 2500);
+    if (!a.title || !a.url || a.text.length < 80 || !/^https?:/.test(a.url)) continue;
+    a.id = hashId(a.url); if (seen.has(a.id)) continue; seen.add(a.id); items.push(a);
+  }
+  if (!items.length && res.every(r => r.status === 'rejected')) throw new Error('Réseau indisponible');
+  try { localStorage.setItem(ART_KEY, JSON.stringify({ ts: Date.now(), key, items })); } catch {}
+  return items;
+}
+function summarize(text, n = 3) {
+  const sents = (text.match(/[^.!?]+[.!?]+(\s|$)/g) || [text]).map(x => x.trim());
+  if (sents.length <= n) return sents.join(' ');
+  const stop = new Set('dans pour avec cette sont plus comme mais entre leur leurs être avoir fait faire ainsi aussi cela ceux dont sans sous chez très tout tous elle elles nous vous ils that this with from have which their'.split(' '));
+  const freq = {};
+  (text.toLowerCase().match(/\p{L}{4,}/gu) || []).forEach(w => { if (!stop.has(w)) freq[w] = (freq[w] || 0) + 1; });
+  const sc = sents.map((x, i) => { const ws = x.toLowerCase().match(/\p{L}{4,}/gu) || []; return { i, v: ws.reduce((a, w) => a + (freq[w] || 0), 0) / Math.max(ws.length, 8) + (i === 0 ? .6 : 0) }; });
+  return sc.sort((a, b) => b.v - a.v).slice(0, n).sort((a, b) => a.i - b.i).map(x => sents[x.i]).join(' ');
+}
+async function aiSummary(a) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': S.aiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 400, messages: [{ role: 'user', content: 'Résume ce texte en 3 phrases simples en français pour le grand public. Ne rajoute rien qui ne soit pas dans le texte.\n\n' + a.title + '\n' + a.text }] }) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return (await r.json()).content[0].text.trim();
+}
+function articleCard(a) {
+  const sum = h('div', { class: 'sum', hidden: true });
+  const like = h('button', { class: 'like' + (S.likes[a.id] ? ' on' : ''), 'aria-label': 'J’aime', onclick: e => {
+    const on = !S.likes[a.id]; if (on) S.likes[a.id] = 1; else delete S.likes[a.id];
+    if (on && S.personalize) { S.learn.themes[a.theme] = clampScore((S.learn.themes[a.theme] || 0) + 2); }
+    save(); e.currentTarget.classList.toggle('on', on);
+  } }, ico('heart'));
+  const btn = h('button', { class: 'btn ghost', onclick: async () => {
+    sum.hidden = false; sum.textContent = 'Résumé en cours…'; btn.disabled = true;
+    let t, how = 'Résumé automatique : les phrases clés du texte.';
+    if (S.aiKey) { try { t = await aiSummary(a); how = 'Résumé rédigé par IA, à vérifier avec l’article.'; } catch { how = 'L’IA n’a pas répondu. Phrases clés à la place.'; } }
+    sum.replaceChildren(t || summarize(a.text), h('small', {}, how)); btn.disabled = false; btn.textContent = 'Résumer';
+  } }, 'Résumer');
+  return h('article', { class: 'acard' },
+    h('div', { class: 'meta' }, h('i', {}, a.theme), a.src + (a.date ? ' · ' + a.date : '')),
+    a.img ? h('img', { src: a.img, alt: '', loading: 'lazy' }) : null,
+    h('h3', {}, a.title), h('p', {}, a.text.slice(0, 220) + (a.text.length > 220 ? '…' : '')), sum,
+    h('div', { class: 'acts' }, like, btn, h('a', { class: 'btn', href: a.url, target: '_blank', rel: 'noopener' }, 'Lire en entier')));
+}
+let FMODE = 'articles', FTHEME = '';
+function followView() {
+  const wrap = h('div', { class: 'page' }, greet(), h('h1', {}, 'Abonnements'));
+  const seg = h('div', { class: 'seg' }, [['videos', 'Vidéos'], ['articles', 'Articles']].map(([k, l]) => h('button', { class: k === FMODE ? 'on' : '', onclick: () => { FMODE = k; show(followView); } }, l)));
+  const body = h('div', {});
+  wrap.append(seg, body);
+  if (FMODE === 'videos') {
+    const chips = h('div', { class: 'chips' }, S.follows.map(f => h('span', { class: 'chip' }, '@' + f.name, h('button', { class: 'u', 'aria-label': 'Ne plus suivre', onclick: () => { S.follows = S.follows.filter(x => x.id !== f.id); save(); show(followView); } }, '×'))));
+    const vids = S.pool.videos.filter(v => S.follows.some(f => f.id === v.channelId)).slice(0, 40);
+    const grid = h('div', { class: 'grid2' });
+    vids.forEach((v, i) => grid.append(h('div', { class: 'gcard g' + (i % 5) }, h('a', { href: vurl(v), target: '_blank', rel: 'noopener' }, h('b', {}, v.title), h('span', {}, '@' + v.channel)))));
+    body.append(S.follows.length ? chips : h('p', { class: 'sub' }, 'Touche le + sur une vidéo du fil pour suivre sa chaîne. Ses vidéos arriveront ici.'),
+      S.follows.length && !vids.length ? h('p', { class: 'sub' }, 'Pas de nouvelle vidéo de ces chaînes dans ta sélection pour le moment.') : grid);
+  } else {
+    const themes = S.themes.filter(t => t.on);
+    if (FTHEME && !themes.some(t => t.name === FTHEME)) FTHEME = '';
+    const chips = h('div', { class: 'chips' }, ['', ...themes.map(t => t.name)].map(n => h('button', { class: 'chip' + (n === FTHEME ? ' on' : ''), onclick: () => { FTHEME = n; show(followView); } }, n || 'Tout')));
+    const list = h('div', {}, h('p', { class: 'sub' }, 'Chargement des articles…'));
+    body.append(chips, list);
+    loadArticles().then(items => {
+      const mine = items.filter(a => !FTHEME || a.theme === FTHEME || a.theme === 'À la une' && !FTHEME);
+      list.replaceChildren(...(mine.length ? mine.slice(0, 40).map(articleCard) : [h('p', { class: 'sub' }, 'Aucun article pour ce thème pour le moment.')]));
+    }).catch(() => list.replaceChildren(h('p', { class: 'sub' }, 'Impossible de charger les articles. Vérifie ta connexion.'), h('button', { class: 'btn ghost', onclick: () => show(followView) }, 'Réessayer')));
+  }
+  return shell('follow', wrap);
 }
 
 // ---------- appris ----------
@@ -835,6 +963,9 @@ function settingsView() {
 
   wrap.append(h('h2', {}, 'Vie privée'), h('div', { class: 'card-box' },
     sw('Adapter mon fil à mon comportement', 'Seraph observe ce que tu regardes, sur ton téléphone seulement, pour mieux choisir tes vidéos.', S.personalize, v => { S.personalize = v; if (!v) dwellState = null; }),
+    h('label', { class: 'small', style: 'display:block;margin-top:14px' }, 'Clé IA pour les résumés (facultatif)'),
+    h('input', { type: 'password', placeholder: 'Clé API Anthropic', value: S.aiKey, autocomplete: 'off', oninput: e => { S.aiKey = e.target.value.trim(); save(); } }),
+    h('div', { class: 'small' }, 'Sans clé, les résumés sont faits sur ton téléphone. Avec une clé, le texte de l’article résumé est envoyé à Anthropic.'),
     h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => { S.learn = { themes: {}, channels: {}, recent: [] }; save(); toast('Ce que Seraph avait appris est effacé'); } }, 'Effacer ce que Seraph a appris'),
     h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => show(() => consentView(() => show(settingsView), true)) }, 'Licence et vie privée')));
   wrap.append(h('h2', {}, 'Application'), h('div', { class: 'card-box' },
