@@ -22,6 +22,10 @@ Ce n'est pas un outil médical et il ne remplace pas une aide. En France, le 311
 
 **Changements.** Quand ces règles changent, l'écran « Licence et vie privée » est affiché de nouveau et doit être accepté.
 
+## YouTube sans clé
+
+Sans clé personnelle, les thèmes que tu cherches sont envoyés à une passerelle ouverte Piped (exploitée par des tiers, qui voient ta recherche et ton adresse IP). Avec ta propre clé, la recherche va directement à Google. La lecture se fait toujours dans le lecteur YouTube.
+
 ## Publier une vidéo
 
 Si tu publies une vidéo, ton identifiant, ton mot de passe (une seule fois, pas enregistré) et la vidéo sont envoyés à l'instance PeerTube que tu as choisie, qui applique ses propres règles. Seraph n'en garde rien. Les mesures de vitesse de démarrage, le bilan de la semaine et les chiffres de l'entonnoir restent sur ton téléphone.

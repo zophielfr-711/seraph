@@ -24,7 +24,7 @@ PAUSES     séries limitées, pauses qui grandissent, mode détox
 TOI        tu scrolles moins
 ```
 
-- **Plateformes** intégrées, avec un interrupteur chacune : YouTube (clé gratuite), PeerTube, Dailymotion, Odysee. Les trois dernières n'ont pas besoin de clé.
+- **Plateformes** intégrées, avec un interrupteur chacune : YouTube (sans clé via une passerelle ouverte, ou avec une clé gratuite pour plus de fiabilité), PeerTube, Dailymotion, Odysee. Les trois dernières n'ont pas besoin de clé.
 - **Flux** : colle l'adresse d'une chaîne YouTube (`youtube.com/@nom`, sans clé), d'une instance PeerTube, ou d'un flux RSS/Atom avec des vidéos (Vimeo, Dailymotion, blogs…).
 - **Connecteurs** : un petit fichier JSON qui branche n'importe quelle API ouverte. Voir [CONNECTORS.md](CONNECTORS.md).
 - TikTok, Instagram et Facebook n'ont pas de flux ouvert : ils ne peuvent pas être branchés.
@@ -49,7 +49,11 @@ Chaque vidéo reçoit une note : popularité, avis positifs, format vertical (le
 - Pendant une pause, « Respirer une minute » propose un exercice guidé. **Entonnoir** montre aussi ton bilan de la semaine.
 - C'est un outil d'autodiscipline : effacer les données du site remet les pauses à zéro.
 
-### Connecter YouTube (gratuit, guidé)
+### YouTube sans clé, ou avec une clé (facultatif)
+
+Par défaut, YouTube marche **sans rien configurer** : Seraph cherche via une passerelle ouverte (Piped, liste dans les réglages internes) et lit dans le lecteur YouTube. Elle peut être lente ou en panne ; si c'est le cas, un bouton « Fiabiliser YouTube » apparaît. Une clé personnelle, elle, marche toujours :
+
+### Ajouter une clé YouTube (gratuit, guidé)
 
 Touche **Connecter YouTube** (en haut du fil, ou Réglages, ou Flux et connexions). L'assistant ouvre pour toi chaque page de Google : te connecter, créer un projet « Seraph », activer YouTube Data API v3, créer une clé API. Puis **Coller ma clé** : Seraph lit le presse-papiers, vérifie la clé auprès de Google et active YouTube. Il existe le même assistant pour la clé facultative des résumés IA (Anthropic).
 

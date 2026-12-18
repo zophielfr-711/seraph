@@ -260,7 +260,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.34'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.35'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -322,7 +322,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.ra
 
 // ---------- state ----------
 const DEF = {
-  key: '', perf: {}, funnel: null, stats: { days: {}, pauseMs: 0, pauses: 0 }, maxAgeDays: 180, feeds: [], connectors: [], noAI: true, halo: false, eggDay: '', aiKey: '', follows: [], creators: [], likes: {}, adult: false, detox: false, onboarded: false, consent: null, personalize: false, learn: { themes: {}, channels: {}, recent: [] }, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
+  key: '', ytOpen: null, pipedHosts: ['https://api.piped.private.coffee', 'https://pipedapi.kavin.rocks', 'https://pipedapi.leptons.xyz', 'https://pipedapi.reallyaweso.me'], perf: {}, funnel: null, stats: { days: {}, pauseMs: 0, pauses: 0 }, maxAgeDays: 180, feeds: [], connectors: [], noAI: true, halo: false, eggDay: '', aiKey: '', follows: [], creators: [], likes: {}, adult: false, detox: false, onboarded: false, consent: null, personalize: false, learn: { themes: {}, channels: {}, recent: [] }, profile: { name: '', photo: '' }, sources: { youtube: false, peertube: true }, minViews: 5000, batchSize: 100, maxSec: 90,
   schedule: [1, 2, 3, 4, 6],            // pause (en h) après la série 1, 2, 3...
   block: ['storytime', 'story time', 'réaction', 'reaction', 'choquant', 'tu vas pas croire', "vous n'allez pas croire", 'histoire vraie', 'ia générée', 'ai generated', '😱', '🤯'],
   themes: [
@@ -432,6 +432,34 @@ async function buildYouTube(progress) {
   }
   return vids;
 }
+async function buildYouTubeOpen(progress) { // YouTube SANS clé : recherche via une passerelle ouverte (Piped), lecture dans le lecteur YouTube
+  const themes = S.themes.filter(t => t.on && !t.sensitive), vids = [], seen = new Set();
+  let host = S.pipedHosts[0], fails = 0;
+  for (const [i, t] of themes.entries()) {
+    progress?.(`YouTube « ${t.name} » (${i + 1}/${themes.length})…`);
+    let items = null;
+    for (const suffix of [' #shorts', ' en 60 secondes', ' en 1 minute']) { // les Shorts sortent peu : on varie la recherche
+      let part = null;
+      for (const hst of [host, ...S.pipedHosts.filter(x => x !== host)]) {
+        try { const r = await fetch(hst + '/search?filter=videos&q=' + encodeURIComponent(t.q + suffix), { signal: AbortSignal.timeout(9000) }); if (!r.ok) continue; part = (await r.json()).items || []; host = hst; break; } catch (e) {}
+      }
+      if (part) items = (items || []).concat(part);
+    }
+    if (!items) { fails++; continue; }
+    for (const it of items) {
+      const id = (it.url || '').split('v=')[1]; if (!id || seen.has(id) || it.type !== 'stream') continue;
+      const dur = +it.duration; if (!(dur > 0) || dur > S.maxSec || (+it.views || 0) < S.minViews) continue;
+      const pub = +it.uploaded > 0 ? new Date(+it.uploaded).toISOString() : ''; if (pub && tooOld(pub)) continue;
+      const txt = it.title + ' ' + (it.shortDescription || ''); if ((txt.match(FRW) || []).length < 2) continue;
+      if (clickbait(it.title, it.uploaderName, it.shortDescription || '')) continue;
+      seen.add(id);
+      vids.push({ q: qScore({ views: +it.views, aspect: it.isShort ? .56 : 1.78, published: pub, boost: it.uploaderName }), src: 'yt', dur, id, title: it.title, channel: it.uploaderName, channelId: (it.uploaderUrl || '').split('/').pop(), theme: t.name });
+    }
+  }
+  S.ytOpen = vids.length > 0 || fails < themes.length; save();
+  if (!vids.length && fails >= themes.length) throw new Error('YouTube sans clé indisponible pour l’instant (passerelles ouvertes hors service).');
+  return vids;
+}
 async function buildPeerTube(progress) {
   const out = [], seen = new Set();
   for (const t of S.themes.filter(t => t.on)) {
@@ -455,7 +483,7 @@ async function buildPeerTube(progress) {
 async function buildPool(progress) {
   if (!S.themes.some(t => t.on)) throw new Error('Choisis au moins un thème.');
   const jobs = [];
-  if (S.sources.youtube && S.key) jobs.push(['yt', buildYouTube]);
+  if (S.sources.youtube) jobs.push(['yt', S.key ? buildYouTube : buildYouTubeOpen]);
   if (S.sources.peertube) jobs.push(['pt', buildPeerTube]);
   if (S.feeds.some(f => f.on)) jobs.push(['fd', buildFeeds]);
   if (S.sources.dailymotion) jobs.push(['dm', buildDailymotion]);
@@ -567,7 +595,7 @@ function recordPerf(v, ms) { const k = perfKey(v), p = S.perf[k] || { n: 0, avg:
 const demoteSlow = list => { const slow = v => { const p = S.perf[perfKey(v)]; return p && p.n >= 3 && p.avg > 3500; }; return [...list.filter(v => !slow(v)), ...list.filter(slow)]; };
 
 // ---------- licence et vie privée ----------
-const CONSENT_V = 6; // à augmenter quand les règles changent : l'écran est alors redemandé
+const CONSENT_V = 7; // à augmenter quand les règles changent : l'écran est alors redemandé
 const needConsent = () => !S.consent || S.consent.v < CONSENT_V;
 function consentView(next, again) {
   const sec = (t, ...p) => h('div', { class: 'card-box' }, h('b', {}, t), ...p.map(x => h('p', { class: 'small', style: 'margin:6px 0 0' }, x)));
@@ -590,7 +618,7 @@ function consentView(next, again) {
     h('p', { class: 'sub center' }, 'Quelques règles simples, en clair.'),
     sec('Licence', 'Seraph est un logiciel libre sous licence MIT : tu peux l’utiliser, le copier et le modifier. Le code est public sur github.com/zophielfr-711/seraph.'),
     sec('Tes données', 'Ton profil, ta photo, tes réglages et ce que tu regardes restent sur ton téléphone. Seraph n’a pas de serveur et ne reçoit rien.'),
-    sec('Services externes', 'Pour afficher des vidéos, l’appli contacte PeerTube, et YouTube, Dailymotion ou Odysee si tu les actives. Les flux et connecteurs que tu ajoutes toi-même sont contactés aussi ; ceux pour adultes demandent une confirmation 18 ans. Si tu publies une vidéo, elle et ton mot de passe vont à l’instance PeerTube que tu choisis. Pour les articles, elle contacte HAL, OpenAlex et le CNRS. Les créateurs que tu suis sont hébergés par leurs auteurs, qui verront ton adresse IP. Si tu ajoutes une clé IA pour les résumés, le texte de l’article résumé est envoyé à Anthropic. Ces services voient ton adresse IP et ont leurs propres règles.'),
+    sec('Services externes', 'Pour afficher des vidéos, l’appli contacte PeerTube, et YouTube (avec ta clé, ou sans clé via une passerelle ouverte Piped qui reçoit tes thèmes de recherche), Dailymotion ou Odysee si tu les actives. Les flux et connecteurs que tu ajoutes toi-même sont contactés aussi ; ceux pour adultes demandent une confirmation 18 ans. Si tu publies une vidéo, elle et ton mot de passe vont à l’instance PeerTube que tu choisis. Pour les articles, elle contacte HAL, OpenAlex et le CNRS. Les créateurs que tu suis sont hébergés par leurs auteurs, qui verront ton adresse IP. Si tu ajoutes une clé IA pour les résumés, le texte de l’article résumé est envoyé à Anthropic. Ces services voient ton adresse IP et ont leurs propres règles.'),
     sec('Fil adapté (facultatif)', 'Seraph peut observer comment tu regardes : vidéos passées vite, gardées, durée. Il adapte alors ton fil à ce que tu aimes, y compris vers des contenus plus légers si tu passes vite sur tout. Tout reste sur ton téléphone. Tu peux le couper et tout effacer dans Profil, Réglages.',
       'Ça ne remplace pas une aide. Si ça ne va pas, parle à quelqu’un : en France, le 3114 répond 24 h sur 24.'),
     h('h2', {}, 'Ton âge'), h('p', { class: 'small', style: 'margin:0 0 8px' }, 'Seraph est conçu pour les 16 ans et plus. Avant 16 ans, l’accord d’un parent ou tuteur est nécessaire. Sans compte ni serveur, nous ne pouvons pas le vérifier : c’est une déclaration sur l’honneur.'),
@@ -1007,7 +1035,7 @@ function loadingView() {
   const spin = h('div', { class: 'spin' });
   const acts = h('div', { class: 'row', style: 'justify-content:center;display:none' },
     h('button', { class: 'btn', onclick: () => go('feed') }, 'Réessayer'),
-    !S.key ? h('button', { class: 'btn ghost', onclick: () => keyGuide(() => go('feed'), 'yt') }, 'Connecter YouTube') : '',
+    (!S.key && S.ytOpen === false) ? h('button', { class: 'btn ghost', onclick: () => keyGuide(() => go('feed'), 'yt') }, 'Fiabiliser YouTube') : '',
     h('button', { class: 'btn ghost', onclick: () => go('profile') }, 'Réglages'));
   (async () => {
     try {
@@ -1055,7 +1083,7 @@ function feedView() {
   const end = h('section', { class: 'card', 'data-i': list.length });
   cards.push(end);
   feed.append(...cards);
-  const ytBtn = !S.key ? h('button', { class: 'pill', style: 'background:linear-gradient(135deg,#8a4dff,#ff3d8b)', onclick: () => keyGuide(() => { toast('YouTube connecté : ça s’applique au prochain rafraîchissement.'); touchPool(); go('feed'); }, 'yt') }, '▶ Connecter YouTube') : null;
+  const ytBtn = (!S.key && S.ytOpen === false) ? h('button', { class: 'pill', style: 'background:linear-gradient(135deg,#8a4dff,#ff3d8b)', onclick: () => keyGuide(() => { toast('YouTube connecté : ça s’applique au prochain rafraîchissement.'); touchPool(); go('feed'); }, 'yt') }, '▶ Fiabiliser YouTube') : null;
   const top = h('div', { class: 'top' }, h('span', { class: 'pill live' }, 'Pour toi'), h('div', { class: 'row', style: 'gap:8px;flex-wrap:nowrap' }, ytBtn, counter));
   const counted = new Set();
   let cur = -1;
@@ -1356,8 +1384,8 @@ function sourcesView() {
       h('div', { style: 'margin-top:8px' }, h('b', {}, 'Autres'), ' : tout lien RSS/Atom qui contient des vidéos (blogs, médias, Mastodon avec « .rss » ajouté à l’adresse du profil).'),
       h('div', { style: 'margin-top:8px;color:var(--muted)' }, 'TikTok, Instagram, Facebook : ils ne proposent pas de flux ouvert, impossible de les brancher.')),
     h('h2', {}, 'Connexions (clés)'),
-    h('div', { class: 'card-box' }, h('div', { class: 'row sp' }, h('b', {}, 'YouTube (recherche par thème)'), st(!!S.key)), h('div', { class: 'small', style: 'margin:4px 0 10px' }, 'Sert à chercher des vidéos par thème. Gratuit.'),
-      h('button', { class: 'btn ghost', onclick: () => keyGuide(redraw, 'yt') }, S.key ? 'Refaire avec l’assistant' : 'Récupérer ma clé API')),
+    h('div', { class: 'card-box' }, h('div', { class: 'row sp' }, h('b', {}, 'YouTube (recherche par thème)'), st(!!S.key)), h('div', { class: 'small', style: 'margin:4px 0 10px' }, 'Marche déjà sans clé (via une passerelle ouverte, parfois lente). Une clé gratuite le rend plus rapide et fiable.'),
+      h('button', { class: 'btn ghost', onclick: () => keyGuide(redraw, 'yt') }, S.key ? 'Refaire avec l’assistant' : 'Ajouter une clé (facultatif)')),
     h('div', { class: 'card-box' }, h('div', { class: 'row sp' }, h('b', {}, 'Résumés par IA (Anthropic)'), st(!!S.aiKey)), h('div', { class: 'small', style: 'margin:4px 0 10px' }, 'Facultatif : de meilleurs résumés d’articles. Payant à l’usage.'),
       h('button', { class: 'btn ghost', onclick: () => keyGuide(redraw, 'ai') }, S.aiKey ? 'Refaire avec l’assistant' : 'Récupérer ma clé')));
   return shell('explore', wrap);
@@ -1763,7 +1791,7 @@ function profileView() {
   if (updateReady()) wrap.append(h('div', { class: 'card-box accent' }, h('b', {}, 'Nouvelle version disponible'), h('div', { class: 'small' }, `Version ${latestVersion} (tu as la ${VERSION}).`),
     IS_APK ? h('a', { class: 'btn', style: 'margin-top:12px;text-decoration:none', href: apkUrl || 'https://github.com/' + REPO + '/releases/latest', target: '_blank', rel: 'noopener' }, ico('down'), 'Télécharger l’APK')
            : h('button', { class: 'btn', style: 'margin-top:12px', onclick: () => location.reload() }, 'Mettre à jour')));
-  if (!S.key) wrap.append(h('div', { class: 'card-box warn' }, h('div', {}, 'YouTube n’est pas connecté : sans clé, Seraph n’affiche que PeerTube, Dailymotion et Odysee.'), h('button', { class: 'btn', style: 'margin-top:10px', onclick: () => keyGuide(() => show(profileView), 'yt') }, 'Connecter YouTube (pas à pas)')));
+  if (!S.key) wrap.append(h('div', { class: 'card-box warn' }, h('div', {}, S.ytOpen === false ? 'YouTube sans clé est indisponible pour l’instant (passerelles ouvertes hors service). Avec une clé, il marche toujours.' : 'YouTube marche sans clé via une passerelle ouverte, parfois lente. Une clé gratuite le rend plus fiable.'), h('button', { class: 'btn', style: 'margin-top:10px', onclick: () => keyGuide(() => show(profileView), 'yt') }, 'Ajouter une clé (facultatif)')));
   wrap.append(h('label', { class: 'card-box switch' }, h('input', { type: 'checkbox', checked: S.noAI, onchange: e => { S.noAI = e.target.checked; save(); touchPool(); } }),
     h('div', {}, h('b', {}, 'Sans contenu IA'), h('div', { class: 'small' }, 'Écarte les vidéos annoncées comme faites par IA (titre, description, chaîne). Une IA bien cachée peut passer : signale-la avec ⚑.'))));
   wrap.append(h('label', { class: 'card-box switch' }, h('input', { type: 'checkbox', checked: S.detox, onchange: e => { S.detox = e.target.checked; save(); show(profileView); } }),
