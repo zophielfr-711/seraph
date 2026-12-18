@@ -255,7 +255,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.28'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.29'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -1069,7 +1069,7 @@ function modal(content) {
   document.body.append(m); return { el: m, close: () => m.remove() };
 }
 function sourceDialog(t, after, isNew) { // source d'un thème sensible : lien PeerTube obligatoire
-  const inp = h('input', { type: 'url', placeholder: 'https://instance-peertube.exemple', value: t.host || '', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
+  const inp = h('input', { type: 'url', placeholder: 'exemple.tv ou https://exemple.tv', value: t.host || '', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false' });
   const msg = h('div', { class: 'small', style: 'min-height:20px;margin-top:8px' });
   const M = modal([h('h2', { style: 'margin:0 0 6px' }, 'Source pour « ' + t.name + ' »'),
     h('p', { class: 'small' }, 'Ce thème a besoin d’un lien PeerTube (obligatoire) : colle l’adresse d’une instance de ton choix, Seraph y cherchera ce thème. Seraph ne propose aucune source adulte et ne se branche pas sur les sites commerciaux (ils n’ont pas d’API ouverte utilisable ici). Cette source reste sur ton téléphone.'),
@@ -1077,7 +1077,7 @@ function sourceDialog(t, after, isNew) { // source d'un thème sensible : lien P
     h('div', { class: 'row', style: 'margin-top:14px' },
       h('button', { class: 'btn ghost', onclick: () => M.close() }, 'Annuler'),
       h('button', { class: 'btn', style: 'flex:1', onclick: async () => {
-        let u = inp.value.trim().replace(/\/+$/, ''); if (!u) { msg.textContent = 'Le lien PeerTube est obligatoire pour ce thème.'; msg.className = 'small err'; return; }
+        let u = inp.value.trim(); if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u; try { if (u) u = new URL(u).origin; } catch (e) {} if (!u) { msg.textContent = 'Le lien PeerTube est obligatoire pour ce thème.'; msg.className = 'small err'; return; }
         if (!/^https:\/\/[^\s/]+\.[^\s/]+$/.test(u)) { msg.textContent = 'Adresse invalide : elle doit ressembler à https://exemple.tv'; msg.className = 'small err'; return; }
         msg.textContent = 'Je teste l’instance…'; msg.className = 'small';
         try { const r = await fetch(u + '/api/v1/videos?count=1'); const j = await r.json(); if (!r.ok || !('total' in j)) throw 0; }
