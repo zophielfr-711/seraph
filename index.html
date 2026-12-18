@@ -126,7 +126,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 /* fil vidéo */
 .feed{height:calc(100dvh - var(--bar-h));overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;background:#000}
 .feed::-webkit-scrollbar{display:none}
-.card{height:calc(100dvh - var(--bar-h));scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:grid;place-items:center;background:#000}
+.card{height:calc(100dvh - var(--bar-h));scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:grid;place-items:center;background:#000;contain:layout paint}
 .stage{position:relative;height:100%;width:min(100vw,calc((100dvh - var(--bar-h))*9/16));background:#000;overflow:hidden}
 .slot,.slot iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .tap{position:absolute;inset:0;z-index:2;touch-action:pan-y}
@@ -255,7 +255,7 @@ a{color:var(--blue);font-weight:600;text-decoration:none}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.26'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.27'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -645,14 +645,17 @@ function armLoader(slot, ms) { // le chat n'apparaît que si la vidéo tarde (pr
 }
 const hideLoader = l => { if (!l.isConnected || l.classList.contains('out')) return; l.classList.add('out'); setTimeout(() => l.remove(), 950); };
 let warm = [];
-const clearWarm = () => { warm.forEach(w => w.remove()); warm = []; };
+let warmTimers = [];
+const clearWarm = () => { warmTimers.forEach(clearTimeout); warmTimers = []; warm.forEach(w => w.remove()); warm = []; };
 const PT_Q = '?title=0&warningTitle=0&peertubeLink=0&p2p=0';
-function warmNext(list, i) { // charge à l'avance (sans lecture) les 3 vidéos suivantes
+function warmNext(list, i) { // charge à l'avance (sans lecture) les 3 vidéos suivantes, une par une, pour ne pas ralentir le défilement
   clearWarm();
-  for (const v of list.slice(i + 1, i + 4)) if (v.src === 'pt') {
-    const f = h('iframe', { src: v.embed + PT_Q + '&autoplay=0&muted=1', 'aria-hidden': 'true', tabindex: '-1', sandbox: 'allow-same-origin allow-scripts', style: 'position:fixed;left:-9999px;top:0;width:360px;height:640px;border:0;pointer-events:none' });
-    document.body.append(f); warm.push(f);
-  }
+  list.slice(i + 1, i + 4).forEach((v, k) => { if (v.src !== 'pt') return;
+    warmTimers.push(setTimeout(() => {
+      const f = h('iframe', { src: v.embed + PT_Q + '&autoplay=0&muted=1', 'aria-hidden': 'true', tabindex: '-1', sandbox: 'allow-same-origin allow-scripts', style: 'position:fixed;left:-9999px;top:0;width:360px;height:640px;border:0;pointer-events:none' });
+      document.body.append(f); warm.push(f);
+    }, 2500 + k * 2200));
+  });
 }
 
 // ---------- assistant : récupérer sa clé YouTube ----------
@@ -829,8 +832,8 @@ function themeTiles(onChange, redraw) {
     } }, h('span', { class: 'tick' }, ico('check')), t.name + (t.sensitive ? ' 🔒' : '') + (t.when ? ' ⏱' : ''), x);
     const stop = () => clearTimeout(timer);
     tile.addEventListener('pointerdown', () => { long = false; stop(); timer = setTimeout(() => { long = true; navigator.vibrate?.(15); themeEditor(t, redraw || onChange); }, 550); });
-    ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(ev => tile.addEventListener(ev, e => { if (ev !== 'pointermove' || Math.abs(e.movementX) + Math.abs(e.movementY) > 6) stop(); }));
-    tile.addEventListener('contextmenu', e => e.preventDefault());
+    ['pointerup', 'pointerleave', 'pointermove'].forEach(ev => tile.addEventListener(ev, e => { if (ev !== 'pointermove' || Math.abs(e.movementX) + Math.abs(e.movementY) > 6) stop(); }));
+    tile.addEventListener('contextmenu', e => { e.preventDefault(); stop(); if (!long) { long = true; themeEditor(t, redraw || onChange); } });
     grid.append(tile);
   });
   return grid;
@@ -903,13 +906,15 @@ function onboardView(step = 0) {
   }
   if (step === 2) {
     const add = h('input', { type: 'text', placeholder: 'Ajouter un thème (ex. jardinage)', maxLength: 30 });
-    const area = h('div', {}, themeTiles());
+    const area = h('div', {}); const redrawTiles = () => area.replaceChildren(themeTiles(null, redrawTiles)); redrawTiles();
     wrap.append(h('h1', {}, 'Ce qui te donne envie'), h('p', { class: 'sub' }, 'Touche pour choisir. Tu peux en changer à tout moment.'), area,
       h('div', { class: 'row', style: 'margin-top:16px;flex-wrap:nowrap' }, add,
         h('button', { class: 'btn ghost', style: 'flex:none', onclick: () => {
           const n = add.value.trim();
           if (!n) return;
-          S.themes.push({ name: n, q: n, on: true }); touchPool(); area.replaceChildren(themeTiles()); add.value = '';
+          const kind = sensitiveOf(n), redraw = () => { add.value = ''; area.replaceChildren(themeTiles(null, redraw)); };
+          if (kind) { sensitiveDialog(n, kind, redraw); return; }
+          S.themes.push({ name: n[0].toUpperCase() + n.slice(1), q: n, on: true, custom: true }); touchPool(); redraw();
         } }, ico('plus'), 'Ajouter')));
     ok = () => S.themes.some(t => t.on) || (err.textContent = 'Choisis au moins un thème.', false);
   }
@@ -994,7 +999,10 @@ function feedView() {
   const top = h('div', { class: 'top' }, h('span', { class: 'pill live' }, 'Pour toi'), counter);
   const counted = new Set();
   let cur = -1;
-  const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) activate(+e.target.dataset.i); }, { root: feed, threshold: 0.6 });
+  let pending = -1, settleT = 0;
+  const settle = () => { clearTimeout(settleT); settleT = setTimeout(() => { if (pending >= 0) activate(pending); }, 140); };
+  feed.addEventListener('scroll', () => { if (pending >= 0 && pending !== cur) settle(); }, { passive: true });
+  const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { pending = +e.target.dataset.i; settle(); } }, { root: feed, threshold: 0.6 });
   async function activate(i) {
     if (i === cur) return;
     endDwell();
@@ -1044,6 +1052,15 @@ function feedView() {
 const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const TAGS = 'océan,mer,plage,vagues,surf,voile,plongée,poissons,dauphins,baleines,requins,récif,montagne,randonnée,escalade,ski,neige,forêt,champignons,fleurs,jardin,potager,arbres,oiseaux,chats,chiots,chevaux,insectes,abeilles,papillons,reptiles,serpents,nature,paysage,lever de soleil,coucher de soleil,étoiles,espace,planètes,astronomie,fusées,lune,météo,orages,volcans,séismes,glaciers,déserts,rivières,cascades,lacs,voyage,road trip,camping,vélo,moto,voiture,train,avion,bateau,architecture,villes,paris,bretagne,provence,alpes,corse,japon,italie,espagne,canada,afrique,cuisine,pâtisserie,pain,fromage,chocolat,café,thé,cocktails sans alcool,smoothies,recettes rapides,barbecue,végétarien,street food,musique,guitare,piano,batterie,violon,chant,rap,rock,jazz,classique,concert,danse,hip-hop,ballet,théâtre,cinéma,séries,animation,dessin,peinture,calligraphie,photographie,sculpture,origami,tricot,couture,bricolage,menuiserie,électronique,robots,programmation,jeux vidéo,échecs,jeux de société,magie,illusions,science,physique,chimie,biologie,mathématiques,expériences,microscope,dinosaures,préhistoire,histoire,archéologie,mythologie,philosophie,psychologie,langues,anglais,espagnol,lecture,livres,poésie,écriture,sport,football,basket,tennis,rugby,natation,course à pied,yoga,fitness,étirements,méditation,boxe,judo,skate,parkour,sommeil,santé,nutrition,bien-être,relaxation,motivation,productivité,apprentissage,études,orientation,métiers,entrepreneuriat,finances perso,écologie,recyclage,énergie,zéro déchet,animaux de ferme,vie à la campagne,humour,sketchs,improvisation,standup,drôle,satisfaisant,ASMR,time-lapse,astuces,lifehacks,décoration,rangement,minimalisme,mode,maquillage,coiffure,enfants,famille,parentalité,bébés,adolescents,seniors,amitié,bénévolat,solidarité,inventions,technologie,smartphones,espace-temps,intelligence,cerveau,mémoire,curiosités,records,faits insolites,documentaire,reportage,actualité,interviews,conférences,tutoriels'.split(',');
 const SENS = new Set(('alcool,alcools,biere,bieres,vodka,whisky,rhum,tequila,ivresse,cuite,beuverie,soul,saoul,drogue,drogues,cannabis,weed,marijuana,cocaine,heroine,lsd,ecstasy,mdma,opium,crack,meth,stupefiant,stupefiants,sexe,sex,sexy,sexuel,sexuelle,porno,porn,pornographie,xxx,erotique,erotisme,nu,nue,nus,nues,nudes,nsfw,onlyfans,hentai,fetish,fetichisme,bdsm,strip,striptease,insulte,insultes,injure,injures,clash,vulgaire,vulgarite,violence,violent,violents,bagarre,gore,meurtre,torture,massacre,sang,arme,armes').split(','));
+function cleanThemes(verbose) { // les thèmes ajoutés peuvent être supprimés ; les thèmes sensibles passent par Explorer (message + 18 ans)
+  const base = new Set(DEF.themes.map(t => t.name)); let removed = 0;
+  S.themes = S.themes.filter(t => {
+    if (!base.has(t.name)) t.custom = true;
+    if (t.custom && !t.sensitive && (sensitiveOf(t.name) || sensitiveOf(t.q))) { removed++; return false; }
+    return true;
+  });
+  if (removed) { save(); touchPool(); if (verbose !== undefined) setTimeout(() => toast('Un thème sensible a été retiré : ajoute-le depuis Explorer.'), 300); }
+}
 const SELF_HARM = new Set(['suicide', 'automutilation', 'scarification']);
 const sensitiveOf = q => { const toks = norm(q).split(' '); return toks.some(w => SELF_HARM.has(w)) ? 'selfharm' : toks.some(w => SENS.has(w)) ? 'sensitive' : ''; };
 function modal(content) {
@@ -1356,7 +1373,7 @@ function settingsView() {
     h('input', { type: 'checkbox', checked, onchange: e => { fn(e.target.checked); save(); } }), h('div', {}, h('b', {}, title), text ? h('div', { class: 'small' }, text) : null));
 
   wrap.append(h('div', { class: 'row sp' }, h('h1', {}, 'Réglages'), h('button', { class: 'btn ghost', onclick: () => {
-    S.themes = S.themes.filter(t => t.name.trim() && t.q.trim()); save(); go('profile');
+    S.themes = S.themes.filter(t => t.name.trim() && t.q.trim()); cleanThemes(true); save(); go('profile');
   } }, ico('back'), 'Terminé')));
 
   const nameIn = live(h('input', { type: 'text', value: S.profile.name, placeholder: 'Ton prénom ou un pseudo', maxLength: 24 }), el => { S.profile.name = el.value; clearTimeout(window.__ne); window.__ne = setTimeout(() => nameEgg(el.value), 900); });
@@ -1387,7 +1404,7 @@ function settingsView() {
     h('button', { class: 'x', 'aria-label': 'Retirer', onclick: () => { S.themes.splice(i, 1); touchPool(); drawRows(); } }, ico('close')))));
   drawRows();
   wrap.append(h('h2', {}, 'Thèmes'), h('div', { class: 'card-box' }, rows,
-    h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => { S.themes.push({ name: 'Nouveau', q: '', on: true }); drawRows(); } }, ico('plus'), 'Ajouter un thème')));
+    h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => { S.themes.push({ name: 'Nouveau', q: '', on: true, custom: true }); drawRows(); } }, ico('plus'), 'Ajouter un thème')));
 
   wrap.append(h('h2', {}, 'Rythme'), h('div', { class: 'card-box' },
     sw('Mode détox', '10 vidéos par série, pauses de 2 h, 4 h puis 8 h, 3 séries max par jour, noir et blanc, pas de boucle.', S.detox, v => S.detox = v),
@@ -1429,6 +1446,7 @@ function greet() {
   return h('div', { class: 'greet' }, avatar(36, () => go('profile')), h('div', {}, h('div', { class: 'small' }, 'Salut'), h('b', {}, n || 'toi')));
 }
 
+cleanThemes();
 start();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 setTimeout(checkUpdate, 1500);
