@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Seraph</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#eceee4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#fff4dc" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101813" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -38,7 +38,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{
 #root{min-height:100dvh}
 .page{max-width:540px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 20px 56px}
 .brand{display:flex;align-items:center;gap:12px;margin:6px 0 4px}
-.brand .mark{width:44px;height:44px;border-radius:16px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.brand .mark{width:48px;height:48px;border-radius:16px;background:var(--surface);color:var(--ink);display:grid;place-items:center;box-shadow:var(--shadow)}
 h1{font-size:30px;font-weight:600;letter-spacing:.02em;margin:0}
 h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:32px 0 12px}
 .sub{color:var(--muted);margin:0 0 20px}
@@ -130,7 +130,7 @@ a{color:var(--accent)}
 'use strict';
 // ---------- utils ----------
 const root = document.getElementById('root');
-const VERSION = '2026-12-19.2'; // à changer à chaque nouvelle version
+const VERSION = '2026-12-19.3'; // à changer à chaque nouvelle version
 const REPO = 'zophielfr-711/seraph';
 const IS_APK = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const ICONS = {
@@ -146,6 +146,7 @@ const ICONS = {
   user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>',
   moon: '<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>'
 };
+function logoSvg(size) { const e = document.createElement('span'); e.className = 'ico'; e.innerHTML = '<svg viewBox="0 0 100 100" width="' + size + '" height="' + size + '" aria-hidden="true"><g transform=\"translate(50 50) scale(1.0) translate(-50 -50)\"><circle cx=\"50\" cy=\"50\" r=\"40\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\"/><circle cx=\"50\" cy=\"50\" r=\"27\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><circle cx=\"90.0\" cy=\"50.0\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"90.0\" cy=\"50.0\" r=\"2.4\" fill=\"#ff4d6d\"/><circle cx=\"78.3\" cy=\"78.3\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"78.3\" cy=\"78.3\" r=\"2.4\" fill=\"#ff4d6d\"/><circle cx=\"50.0\" cy=\"90.0\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"50.0\" cy=\"90.0\" r=\"2.4\" fill=\"#ff4d6d\"/><circle cx=\"21.7\" cy=\"78.3\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"21.7\" cy=\"78.3\" r=\"2.4\" fill=\"#ff4d6d\"/><circle cx=\"10.0\" cy=\"50.0\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"10.0\" cy=\"50.0\" r=\"2.4\" fill=\"#ff4d6d\"/><circle cx=\"21.7\" cy=\"21.7\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"21.7\" cy=\"21.7\" r=\"2.4\" fill=\"#ff4d6d\"/><circle cx=\"50.0\" cy=\"10.0\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"50.0\" cy=\"10.0\" r=\"2.4\" fill=\"#ff4d6d\"/><circle cx=\"78.3\" cy=\"21.7\" r=\"6\" fill=\"var(--bg)\" stroke=\"currentColor\" stroke-width=\"2.5\"/><circle cx=\"78.3\" cy=\"21.7\" r=\"2.4\" fill=\"#ff4d6d\"/><path d=\"M34 50 Q50 34 66 50 Q50 66 34 50 Z\" fill=\"#ff4d6d\"/><circle cx=\"50\" cy=\"50\" r=\"6.5\" fill=\"var(--bg)\"/><circle cx=\"52\" cy=\"48\" r=\"1.8\" fill=\"currentColor\"/></g></svg>'; return e; }
 function ico(n) { const e = document.createElement('span'); e.className = 'ico'; e.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[n] + '</svg>'; return e; }
 const FAST = new URLSearchParams(location.search).has('fast'); // test: heures -> secondes
 const UNIT = FAST ? 1000 : 3600000;
@@ -438,7 +439,7 @@ function onboardView(step = 0) {
   if (step === 0) {
     const name = h('input', { type: 'text', value: S.profile.name, placeholder: 'Ton prénom ou un pseudo', maxLength: 24, autocomplete: 'off',
       oninput: e => { S.profile.name = e.target.value; save(); } });
-    wrap.append(h('div', { class: 'brand', style: 'justify-content:center;margin-top:18px' }, h('div', { class: 'mark' }, ico('leaf')), h('h1', {}, 'Seraph')),
+    wrap.append(h('div', { class: 'brand', style: 'justify-content:center;margin-top:18px' }, h('div', { class: 'mark' }, logoSvg(34)), h('h1', {}, 'Seraph')),
       h('p', { class: 'sub center' }, 'Des vidéos courtes, des pauses qui grandissent. Commençons par toi.'),
       h('div', { class: 'center', style: 'margin:22px 0 8px' }, avatar(120, () => pickPhoto(() => go(0)))),
       h('div', { class: 'center' }, h('button', { class: 'btn ghost', onclick: () => pickPhoto(() => go(0)) }, ico('camera'), S.profile.photo ? 'Changer la photo' : 'Ajouter une photo')),
